@@ -1,0 +1,1117 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ประมูลคำ ต่อประโยคซ้อน</title>
+<meta name="claude:search" content="เกมประมูลการ์ดคำสำหรับห้องเรียนภาษาไทย ครูฉายจอเดียว นักเรียน 8 กลุ่มประมูลคำเชื่อมและกริยาวลี แล้วต่อประโยคตั้งต้นให้เป็นประโยคซ้อน จากนั้นช่วยกันจำแนกชนิดอนุประโยค ให้คะแนน และประกาศผล หน้าตาเป็นแผงตลาดนัดใต้ผ้าใบสามสี Thai classroom word auction game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Noto+Sans+Thai+Looped:wght@500;700&display=swap">
+<style>
+/* แนวคิด: แผงตลาดนัดใต้ผ้าใบสามสี (น้ำเงิน ขาว แดง) เวทีสีน้ำเงินคือจุดเด่นจุดเดียว ที่เหลือเรียบ
+   ตัวอักษรมีหัว (--f-word) ใช้กับ "ภาษาที่เรียน" เท่านั้น ตัวไม่มีหัว (--f-ui) ใช้กับปุ่มและป้าย */
+:root{
+  --bg:#ffffff; --panel:#f3f4f8; --ink:#14193a; --mute:#555b7a; --line:#c9cddd; --field:#ffffff;
+  --blue:#1d3fa6; --blue2:#16307f; --red:#d92e25; --tag:#ffd92e; --on:#14193a; --focus:#0b6cff;
+  --good:#0f7a45; --bad:#c2261d;
+  --conj:#ffd3cd; --verb:#cfdcff; --noun:#ffeeaa; --prep:#c9efd6;
+  --f-word:'Noto Sans Thai Looped','TH Sarabun New','Leelawadee',Thonburi,sans-serif;
+  --f-ui:'Anuphan','Leelawadee UI','Sukhumvit Set',Thonburi,system-ui,sans-serif;
+  color-scheme:light;font-size:16px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1330; --panel:#1a2047; --ink:#f2f4ff; --mute:#b2b9de; --line:#3d467f; --field:#0f1330;
+  --blue:#2747b3; --blue2:#1b3387; --focus:#8fb8ff; --good:#5fdc9b; --bad:#ff8d84; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f1330; --panel:#1a2047; --ink:#f2f4ff; --mute:#b2b9de; --line:#3d467f; --field:#0f1330;
+  --blue:#2747b3; --blue2:#1b3387; --focus:#8fb8ff; --good:#5fdc9b; --bad:#ff8d84; color-scheme:dark;}
+html[data-big="1"]{font-size:20px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 1rem/1.5 var(--f-ui);overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0}
+h2{font-size:1.35rem;font-weight:700;line-height:1.25;text-wrap:balance}
+h3{font-size:1.05rem;font-weight:600}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mute{color:var(--mute)}
+.small{font-size:.9rem}
+.w{font-family:var(--f-word)}
+.wrap{width:100%;max-width:1440px;margin-inline:auto;padding-inline:16px}
+
+/* หัวจอ */
+.top{border-bottom:2px solid var(--line);background:var(--bg)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;padding-block:8px}
+.top h1{font-size:1.15rem;font-weight:700}
+.steps{display:flex;flex-wrap:wrap;gap:2px 4px;list-style:none;padding:0;flex:1 1 24rem}
+.steps li{padding:.2rem .55rem;border-radius:6px;color:var(--mute);font-weight:500}
+.steps li.done{color:var(--ink)}
+.steps li.done::before{content:"✓ ";color:var(--good);font-weight:700}
+.steps li.on{background:var(--blue);color:#fff;font-weight:600}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.clock{display:flex;align-items:center;gap:6px;padding-right:8px}
+.clock b{font-size:1.7rem;line-height:1;font-variant-numeric:tabular-nums;min-width:4.4ch;text-align:center}
+.clock.up b{color:var(--bad)}
+
+/* ปุ่ม */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:2.75rem;padding:.35rem 1.1rem;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer;touch-action:manipulation}
+@media (hover:hover){.btn:hover:not([disabled]){background:var(--panel)}.vote .btn:hover:not([disabled]){background:var(--c)}}
+.btn:active:not([disabled]){transform:translateY(1px)}
+.btn.sm{min-height:2.25rem;padding:.15rem .75rem;font-size:.92rem;border-width:1.5px;border-color:var(--line)}
+.btn.go{background:var(--tag);color:var(--on);border-color:var(--on)}
+.btn.go:hover:not([disabled]){background:#ffe56b}
+.btn.big{min-height:3.5rem;font-size:1.3rem;padding-inline:1.6rem}
+.btn[disabled]{opacity:.42;cursor:not-allowed}
+.btn.sq{width:2.75rem;padding:0;font-size:1.4rem}
+
+/* แถบล่าง: ปุ่มไปต่ออยู่ที่เดิมทุกหน้า */
+main{padding-block:12px 20px;display:grid;gap:14px;align-content:start}
+#foot{position:sticky;bottom:0;z-index:20}
+.foot{background:var(--bg);border-top:2px solid var(--line)}
+.foot .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:10px}
+.foot p{flex:1 1 18rem;font-weight:500}
+@media (max-width:600px){.foot p{order:-1;flex-basis:100%;font-size:.9rem}.foot .btn.big{flex:1;font-size:1.1rem;min-height:3rem}}
+
+/* ฟอร์ม */
+input[type=text],input[type=number],input[type=url],textarea{width:100%;border:1.5px solid var(--mute);border-radius:8px;background:var(--field);padding:.45rem .7rem}
+input.w,textarea{font-family:var(--f-word);font-weight:500}
+textarea{resize:vertical;line-height:1.6}
+label{display:grid;gap:4px;font-weight:500}
+label small{font-weight:400;color:var(--mute)}
+.nums{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end}
+.nums label{width:10rem}
+.nums input{font-weight:600;font-size:1.15rem}
+.panel{background:var(--panel);border-radius:12px;padding:16px;display:grid;gap:14px;align-content:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:18px;align-items:start}
+.quick{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;background:var(--blue);color:#fff;border-radius:12px;padding:16px 20px}
+.quick p{max-width:62ch}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--line)}
+.tabs button{border:0;background:none;min-height:2.9rem;padding:.3rem 1.1rem;font-weight:600;color:var(--mute);cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:var(--ink);border-color:var(--red)}
+.glist{display:grid;gap:8px}
+.grow{display:grid;grid-template-columns:1rem minmax(6rem,.4fr) minmax(0,1.6fr);gap:10px;align-items:center}
+.sw{width:1rem;height:2rem;border-radius:4px;background:var(--g)}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem auto;gap:8px;align-items:center}
+.warn{color:var(--bad);font-weight:500}.ok{color:var(--good);font-weight:500}
+.step{display:inline-flex;align-items:center;gap:10px}
+.step b{font-size:1.4rem;min-width:1.4ch;text-align:center;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font-weight:600;padding:.3rem 0}
+details ol{padding-left:1.4rem;display:grid;gap:8px;margin-top:8px}
+pre{margin:0;padding:12px;border-radius:8px;background:var(--field);border:1px solid var(--line);font-size:.8rem;overflow:auto;max-height:14rem}
+
+/* เวที: ผ้าใบตลาดนัด */
+.stage{background:var(--blue);color:#fff;border-radius:12px;overflow:hidden}
+.awn{--s:36px;height:32px;background:repeating-linear-gradient(90deg,#fff 0 var(--s),var(--red) 0 calc(var(--s)*2),#fff 0 calc(var(--s)*3),#0f2a86 0 calc(var(--s)*4));
+  -webkit-mask:radial-gradient(circle 18px at 50% calc(100% - 18px),#000 97%,transparent) 0 0/var(--s) 100% repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - 18px) no-repeat;
+  mask:radial-gradient(circle 18px at 50% calc(100% - 18px),#000 97%,transparent) 0 0/var(--s) 100% repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - 18px) no-repeat}
+.stin{padding:6px 20px 16px;display:grid;gap:10px}
+.lot{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(12rem,.8fr) minmax(15rem,.9fr);gap:20px;align-items:center}
+@media (max-width:940px){.lot{grid-template-columns:minmax(0,1fr)}}
+.lotbar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+.card{background:#fff;color:#14193a;border-radius:10px;overflow:hidden;text-align:center;display:grid;box-shadow:0 6px 0 var(--blue2)}
+.card span{padding:.25rem 1rem;font-weight:600;background:var(--c)}
+.card strong{font:700 clamp(2.4rem,4.8vw,5rem)/1.4 var(--f-word);padding:.1em .3em .2em;overflow-wrap:anywhere}
+.c-conj{--c:var(--conj)}.c-verb{--c:var(--verb)}.c-noun{--c:var(--noun)}.c-prep{--c:var(--prep)}
+.price{display:grid;gap:8px;justify-items:center}
+.ptag{position:relative;width:100%;max-width:17rem;background:var(--tag);color:var(--on);border-radius:14px 14px 10px 10px;padding:1.3rem 1rem .5rem;text-align:center}
+.ptag::before{content:"";position:absolute;top:.5rem;left:50%;width:.8rem;height:.8rem;margin-left:-.4rem;border-radius:50%;background:var(--blue)}
+.ptag b{display:block;font-size:clamp(2.8rem,5vw,4.4rem);line-height:1.05;font-variant-numeric:tabular-nums}
+.ptag span{font-weight:600;overflow-wrap:anywhere}
+.stage .btn{color:#14193a;background:#fff;border-color:#fff}
+.stage .btn.go{background:var(--tag)}
+.stage .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.stage .btn.ghost:hover:not([disabled]){background:var(--blue2)}
+.pr{display:flex;gap:8px;align-items:center}
+.pr input{width:6rem;background:#fff;color:#14193a;border-color:#fff;text-align:center;font-weight:600}
+.acts{display:grid;gap:8px}
+.acts .btn.big{min-height:4.4rem;font-size:1.5rem}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ct{display:flex;align-items:center;gap:8px}
+.ct b{font-size:1.9rem;line-height:1;font-variant-numeric:tabular-nums;min-width:3.4ch}
+.ct.low b{color:var(--tag)}
+.note{background:var(--tag);color:var(--on);border-radius:8px;padding:6px 12px;font-weight:500;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.stage .note .btn{border-color:var(--on)}
+
+/* กลุ่ม */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:1000px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tiles.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))}
+@media (max-width:480px){.tiles{gap:8px}}
+.tile{display:flex;flex-direction:column;text-align:left;padding:0;border:2px solid var(--g);border-radius:10px;background:var(--bg);color:var(--ink);overflow:hidden}
+button.tile .bd{gap:3px}
+button.tile:not([disabled]){cursor:pointer}
+button.tile:not([disabled]):hover{box-shadow:0 0 0 3px var(--g)}
+button.tile[disabled]:not(.lead){opacity:.5}
+.tile .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;padding:.3rem .7rem;background:var(--g);color:#14193a;font-weight:600}
+.tile .hd b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.tile kbd{font:600 .8rem var(--f-ui);border:1px solid currentColor;border-radius:4px;padding:0 .35em;margin-right:.35em;opacity:.7}
+.tile .bd{display:grid;gap:8px;padding:.4rem .7rem .6rem;align-content:start}
+.tile .st{font:500 1.2rem/1.5 var(--f-word);overflow-wrap:anywhere}
+.tile.lead{box-shadow:0 0 0 5px var(--tag),0 0 0 7px var(--on)}
+.tag{font-weight:600;font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-block;background:var(--c);color:#14193a;border:1.5px solid transparent;border-radius:6px;padding:.05rem .6rem;font:500 1.05rem/1.6 var(--f-word)}
+.chip.free{background:transparent;color:inherit;border:1.5px dashed var(--mute)}
+.seg{display:inline-flex;border:1.5px solid var(--mute);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--field);min-width:2.6rem;min-height:2.6rem;font-weight:600;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button.on{background:var(--blue);color:#fff}
+.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+
+/* กติกา */
+.rules{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px 32px;align-items:center}
+@media (max-width:900px){.rules{grid-template-columns:minmax(0,1fr)}}
+.rules ul{padding-left:1.2em;display:grid;gap:.45em;font-size:1.25rem;line-height:1.45}
+.rules .btn{justify-self:start}
+
+/* วิเคราะห์ */
+.toks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:3rem}
+.tok{border:2px solid transparent;border-radius:8px;background:var(--g);color:#14193a;font-weight:600;font-size:1.05rem;padding:.3rem 1rem;min-height:2.6rem;cursor:grab}
+.tok.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.look{border-left:10px solid var(--g);background:var(--panel);border-radius:0 12px 12px 0;padding:14px 20px;display:grid;gap:8px}
+.look .big{font:700 clamp(1.7rem,3.6vw,3.1rem)/1.5 var(--f-word);overflow-wrap:anywhere}
+.zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:1000px){.zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.zones{grid-template-columns:minmax(0,1fr)}}
+.zone{display:grid;gap:8px;align-content:start;min-height:11rem;border:2px solid var(--line);border-radius:12px;padding:0 0 12px;overflow:hidden}
+.zone>*{margin-inline:12px}
+.zone .put{margin:0;border:0;background:var(--c);color:#14193a;padding:.6rem .8rem;font-size:1.15rem;font-weight:700;text-align:left;cursor:pointer;display:flex;justify-content:space-between;gap:8px;min-height:3.2rem;align-items:center}
+.zone .put:hover:not([disabled]){text-decoration:underline;text-underline-offset:4px}
+.zone.over{border-color:var(--focus)}
+.vb{height:.8rem;border-radius:4px;background:var(--line);overflow:hidden}.vb i{display:block;height:100%;background:var(--blue)}
+
+/* คะแนน */
+.score{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 3rem;gap:8px 16px;align-items:center;padding:10px 12px;border-left:8px solid var(--g);background:var(--panel);border-radius:0 10px 10px 0}
+.srow .cr{display:flex;flex-wrap:wrap;gap:8px 16px;grid-column:1/-1;order:3}
+.srow .cr>div{display:grid;gap:2px;font-size:.85rem}
+.srow .tt{font-size:2rem;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.rank{display:grid;gap:8px}
+.rk{display:grid;grid-template-columns:2.4rem minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 14px;border-radius:10px;background:var(--g);color:#14193a}
+.rk>b{font-size:1.7rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.rk .nm{font-weight:600;font-size:1.2rem;overflow-wrap:anywhere}
+.rk small{display:block;font-weight:400;font-size:.85rem}
+.rk.hid{background:var(--panel);color:var(--mute)}
+.rk.first{padding-block:16px}.rk.first .nm{font-size:1.6rem}
+
+/* ชั้นบน */
+.ovl{position:fixed;inset:0;z-index:70;background:rgba(10,14,40,.7);display:grid;place-items:center;padding:16px;overflow:auto}
+.dlg{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px 24px;max-width:44rem;width:100%;display:grid;gap:14px}
+.dlg h2{font-size:1.7rem}.dlg .evd{font-size:1.35rem}
+.dlg .line{justify-content:flex-start}
+.qr{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr);gap:20px;align-items:center}
+@media (max-width:600px){.qr{grid-template-columns:minmax(0,1fr)}}
+.qr svg{width:100%;height:auto;background:#fff;border-radius:8px;display:block}
+.code{font-size:3.2rem;font-weight:700;line-height:1;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.lnk{font-size:.85rem;overflow-wrap:anywhere;user-select:all}
+#toasts{position:fixed;left:0;right:0;bottom:84px;z-index:80;display:grid;gap:8px;justify-items:center;padding-inline:16px;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);border-radius:8px;padding:.5rem 1.1rem;font-weight:600}
+.toast.err{background:var(--bad);color:var(--bg)}
+.fx{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none}
+.stamp{font:700 clamp(2.4rem,8vw,6rem)/1.2 var(--f-ui);background:var(--red);color:#fff;border-radius:16px;padding:.3rem 2rem;text-align:center;animation:slam 1s ease-out forwards;max-width:94vw;overflow-wrap:anywhere}
+.stamp small{display:block;font-size:.34em;font-weight:500}
+@keyframes slam{0%{transform:scale(2) rotate(-7deg);opacity:0}22%,80%{transform:rotate(-3deg);opacity:1}100%{transform:rotate(-3deg);opacity:0}}
+.conf{position:fixed;top:-2rem;width:10px;height:14px;z-index:61;pointer-events:none;animation:fall 3.2s linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(540deg)}}
+
+/* มือถือนักเรียน */
+.ph main{padding-top:0;gap:14px;max-width:34rem;width:100%;margin-inline:auto;padding-inline:0}
+.ph .me+.stage{margin-top:-14px}
+#mw{flex:1}
+.me{display:flex;justify-content:space-between;align-items:center;background:var(--g);color:#14193a;padding:10px 16px;font-weight:600}
+.me b{font-size:1.6rem;line-height:1}
+.px{padding-inline:16px;display:grid;gap:14px}
+.ph .stage{border-radius:0}
+.ph .card strong{font-size:clamp(2.2rem,12vw,3.6rem)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick .btn{background:var(--g);color:#14193a;border-color:transparent;min-height:4rem;font-size:1.15rem;flex-direction:column;gap:0}
+.pick small{font-weight:400;font-size:.8rem}
+.bids{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bids .btn:first-child{grid-column:1/-1;min-height:4.6rem;font-size:1.7rem}
+.vote{display:grid;gap:8px}
+.vote .btn{justify-content:flex-start;text-align:left;background:var(--c);color:#14193a;border-color:transparent;min-height:3.8rem;flex-direction:column;align-items:flex-start;gap:0}
+.vote .btn.on{border-color:var(--ink)}
+.vote small{font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.stamp{opacity:1}.conf{display:none}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div class="wrap" id="mw"><main id="main"></main></div>
+<div id="foot"></div>
+<div id="ovl"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+/* ใส่ที่อยู่ Firebase ตรงนี้ได้ถ้าอยากให้ลิงก์นักเรียนสั้นลง เช่น 'https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app' (เว้นว่างได้ แล้วกรอกในหน้าเว็บแทน) */
+var DB_URL='';
+var KEY='prakan-kham-v5';
+var GCOL=['#ff8a78','#5fd8c6','#b9a6ff','#8ac4ff','#ffe27a','#f7a6e0','#b7e36b','#ffbe6b'];
+var PHASES=['ตั้งค่า','ประมูล','ต่อประโยค','วิเคราะห์','สรุปผล'];
+var CATS={conj:'คำเชื่อม',noun:'คำนาม',verb:'กริยาวลี',prep:'บุพบทวลี / ส่วนขยาย'};
+var ZONES=[
+  {k:'noun',c:'noun',t:'นามานุประโยค',d:'ทำหน้าที่แทนนาม',q:'แทนอนุประโยคนี้ด้วยคำนามได้หรือไม่'},
+  {k:'adj',c:'conj',t:'คุณานุประโยค',d:'ทำหน้าที่ขยายนาม',q:'อนุประโยคนี้ขยายคำนามตัวไหน'},
+  {k:'adv',c:'verb',t:'วิเศษณานุประโยค',d:'ทำหน้าที่ขยายกริยาหรือวิเศษณ์',q:'อนุประโยคนี้บอกเวลา เหตุผล หรืออธิบายการกระทำใช่หรือไม่'},
+  {k:'none',c:'prep',t:'ยังไม่ใช่ประโยคซ้อน',d:'เช่น ประโยคความเดียวที่แค่ยาวขึ้น หรือประโยคความรวม',q:''}
+];
+var RULES='{\n "rules": {\n  "rooms": {\n   "$r": {\n    "host": {\n     ".write": "newData.child(\'k\').isString() && newData.child(\'k\').val().length >= 16 && (!data.exists() || (newData.child(\'p\').val() === data.child(\'k\').val() && newData.child(\'k\').val() !== data.child(\'k\').val()))",\n     "pub": { ".read": true }\n    },\n    "in": {\n     ".read": true,\n     "dev": { "$p": { ".write": "$p.length < 40", ".validate": "newData.child(\'g\').isString() && newData.child(\'g\').val().length < 12" } },\n     "act": { "$a": { ".write": "root.child(\'rooms\').child($r).child(\'host\').exists() && (!data.exists() || !newData.exists())", ".validate": "newData.child(\'t\').isString() && newData.child(\'p\').isString() && (!newData.child(\'x\').exists() || newData.child(\'x\').val().length <= 300)" } }\n    }\n   }\n  }\n }\n}';
+
+/* ---------- เครื่องมือเล็ก ---------- */
+var $=function(s){return document.querySelector(s);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function lines(t){return String(t||'').split(/[\n,，]+/).map(function(s){return s.trim();}).filter(Boolean);}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function fmt(s){s=Math.max(0,s|0);var m=Math.floor(s/60),r=s%60;return m+':'+(r<10?'0':'')+r;}
+function secs(ms){return Math.max(0,Math.ceil(ms/1000));}
+function rid(n){var s='',c='abcdefghijkmnpqrstuvwxyz23456789',b=null;try{b=crypto.getRandomValues(new Uint8Array(n));}catch(e){}for(var i=0;i<n;i++)s+=c[(b?b[i]:Math.floor(Math.random()*256))%c.length];return s;}
+function toast(msg,kind){
+  var t=document.createElement('div');t.className='toast'+(kind==='err'?' err':'');t.textContent=msg;
+  $('#toasts').appendChild(t);setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},kind==='err'?5000:3000);
+}
+function btn(label,act,o){o=o||{};var d='';['v','id','g','r'].forEach(function(k){if(o[k]!=null)d+=' data-'+k+'="'+esc(o[k])+'"';});
+  return '<button type="button" class="btn '+(o.c||'')+'" data-act="'+act+'"'+d+(o.off?' disabled':'')+(o.al?' aria-label="'+esc(o.al)+'"':'')+(o.s?' style="'+o.s+'"':'')+'>'+label+'</button>';}
+function chip(c){return '<span class="chip c-'+c.cat+(c.free?' free':'')+'">'+esc(c.text)+(c.spare?' ★':'')+'</span>';}
+function bigCard(cat,text){return '<div class="card c-'+cat+'"><span>'+CATS[cat]+'</span><strong>'+esc(text)+'</strong></div>';}
+/* จำช่องที่พิมพ์ค้างไว้ก่อนวาดใหม่ เพราะข้อมูลจากมือถือเข้ามาได้ตลอด */
+function keyOf(e){if(!e||!e.dataset)return '';if(e.id)return '#'+e.id;if(e.dataset.bind)return '[data-bind="'+e.dataset.bind+'"]';if(!e.dataset.act)return '';
+  var s='[data-act="'+e.dataset.act+'"]';['v','id','g','r'].forEach(function(k){if(e.dataset[k]!=null)s+='[data-'+k+'="'+e.dataset[k]+'"]';});return s;}
+function keepFocus(fn){
+  var e=document.activeElement,k=keyOf(e),typing=k&&/^(INPUT|TEXTAREA)$/.test(e.tagName),v,a,b;
+  if(typing){v=e.value;try{a=e.selectionStart;b=e.selectionEnd;}catch(x){}}
+  fn();
+  if(!k)return;
+  try{var n=$(k);if(!n)return;if(typing&&n.value!==v&&n.dataset.chg)n.value=v;n.focus({preventScroll:true});if(typing&&a!=null)n.setSelectionRange(a,b);}catch(x){}
+}
+function dbClean(u){
+  u=String(u||'').trim().replace(/\/+$/,'');if(!u)return '';
+  if(!/^https?:\/\//.test(u))u='https://'+u;
+  var m=u.match(/^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:firebaseio\.com|firebasedatabase\.app))(?:\/.*)?$/i);
+  if(m)return 'https://'+m[1];
+  m=u.match(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/);return m?u:'';
+}
+/* ฟังข้อมูลสดจาก Firebase ผ่าน REST streaming ไม่ต้องใช้ไลบรารี */
+function listen(url,cb,onState){
+  var es=null,tree=null,dead=false,t=0;
+  function put(path,data,merge){
+    var ks=path.split('/').filter(Boolean);
+    if(merge){Object.keys(data||{}).forEach(function(k){put(path+'/'+k,data[k]);});return;}
+    if(!ks.length){tree=data;return;}
+    if(!tree||typeof tree!=='object')tree={};
+    var o=tree;for(var i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};o=o[ks[i]];}
+    if(data===null)delete o[ks[ks.length-1]];else o[ks[ks.length-1]]=data;
+  }
+  function open(){
+    if(dead)return;es=new EventSource(url);
+    ['put','patch'].forEach(function(n){es.addEventListener(n,function(e){var m;try{m=JSON.parse(e.data);}catch(x){return;}put(m.path,m.data,n==='patch');onState(true);cb(tree);});});
+    es.addEventListener('cancel',function(){es.close();retry();});
+    es.onerror=function(){onState(false);if(es.readyState===2)retry();};
+  }
+  function retry(){clearTimeout(t);if(!dead)t=setTimeout(open,3000);}
+  open();
+  return {close:function(){dead=true;clearTimeout(t);if(es)es.close();}};
+}
+
+/* ---------- QR (byte mode, ระดับ M, รุ่น 1–20) ---------- */
+function qrSvg(text){
+  var EC=[10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26],BL=[1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16];
+  var data=Array.prototype.slice.call(new TextEncoder().encode(text)),v,i,j,x,y;
+  function raw(v){var r=(16*v+128)*v+64;if(v>=2){var n=Math.floor(v/7)+2;r-=(25*n-10)*n-55;if(v>=7)r-=36;}return r;}
+  function cap(v){return Math.floor(raw(v)/8)-EC[v-1]*BL[v-1];}
+  for(v=1;v<=20;v++)if(4+(v<10?8:16)+data.length*8<=cap(v)*8)break;
+  if(v>20)return '';
+  var bits=[];function add(val,n){for(var i=n-1;i>=0;i--)bits.push(val>>>i&1);}
+  add(4,4);add(data.length,v<10?8:16);data.forEach(function(b){add(b,8);});
+  var C=cap(v)*8;add(0,Math.min(4,C-bits.length));add(0,(8-bits.length%8)%8);
+  for(var p=0xEC;bits.length<C;p^=0xEC^0x11)add(p,8);
+  var cw=[];for(i=0;i<bits.length;i+=8){var b=0;for(j=0;j<8;j++)b=b<<1|bits[i+j];cw.push(b);}
+  function mul(a,b){var z=0;for(var i=7;i>=0;i--){z=z<<1^(z>>>7)*0x11D;z^=(b>>>i&1)*a;}return z;}
+  var ec=EC[v-1],nb=BL[v-1],div=[];for(i=0;i<ec-1;i++)div.push(0);div.push(1);
+  var root=1;for(i=0;i<ec;i++){for(j=0;j<ec;j++){div[j]=mul(div[j],root);if(j+1<ec)div[j]^=div[j+1];}root=mul(root,2);}
+  function rem(d){var r=div.map(function(){return 0;});d.forEach(function(b){var f=b^r.shift();r.push(0);div.forEach(function(c,i){r[i]^=mul(c,f);});});return r;}
+  var rc=Math.floor(raw(v)/8),ns=nb-rc%nb,sl=Math.floor(rc/nb),bs=[],k=0;
+  for(i=0;i<nb;i++){var d=cw.slice(k,k+sl-ec+(i<ns?0:1));k+=d.length;var e=rem(d);if(i<ns)d.push(null);bs.push(d.concat(e));}
+  var out=[];for(i=0;i<bs[0].length;i++)bs.forEach(function(b){if(b[i]!=null)out.push(b[i]);});
+  var n=v*4+17,M=[],F=[];for(i=0;i<n;i++){M.push(new Array(n).fill(0));F.push(new Array(n).fill(0));}
+  function set(x,y,d){M[y][x]=d?1:0;F[y][x]=1;}
+  for(i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0);}
+  [[3,3],[n-4,3],[3,n-4]].forEach(function(c){for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){var q=Math.max(Math.abs(dx),Math.abs(dy)),X=c[0]+dx,Y=c[1]+dy;if(X>=0&&X<n&&Y>=0&&Y<n)set(X,Y,q!==2&&q!==4);}});
+  var al=[];if(v>1){var na=Math.floor(v/7)+2,st=Math.floor((v*8+na*3+5)/(na*4-4))*2;al=[6];for(var ps=n-7;al.length<na;ps-=st)al.splice(1,0,ps);}
+  al.forEach(function(ax,i){al.forEach(function(ay,j){if((!i&&!j)||(!i&&j===al.length-1)||(i===al.length-1&&!j))return;for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)set(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);});});
+  function fmtBits(m){var d=m,r=d;for(var i=0;i<10;i++)r=r<<1^(r>>>9)*0x537;var b=(d<<10|r)^0x5412,g=function(i){return b>>>i&1;};
+    for(i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(i=9;i<15;i++)set(14-i,8,g(i));
+    for(i=0;i<8;i++)set(n-1-i,8,g(i));for(i=8;i<15;i++)set(8,n-15+i,g(i));set(8,n-8,1);}
+  fmtBits(0);
+  if(v>=7){var r=v;for(i=0;i<12;i++)r=r<<1^(r>>>11)*0x1F25;var vb=v<<12|r;for(i=0;i<18;i++){var a=n-11+i%3,c=Math.floor(i/3);set(a,c,vb>>>i&1);set(c,a,vb>>>i&1);}}
+  i=0;for(var R=n-1;R>=1;R-=2){if(R===6)R=5;for(var V=0;V<n;V++)for(j=0;j<2;j++){x=R-j;y=(R+1&2)===0?n-1-V:V;if(!F[y][x]&&i<out.length*8){M[y][x]=out[i>>>3]>>>(7-(i&7))&1;i++;}}}
+  /* มาสก์ 0 แบบตายตัว: เครื่องอ่านรองรับทุกมาสก์ */
+  for(y=0;y<n;y++)for(x=0;x<n;x++)if(!F[y][x]&&(x+y)%2===0)M[y][x]^=1;
+  var P='';for(y=0;y<n;y++)for(x=0;x<n;x++)if(M[y][x])P+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';
+  return '<svg viewBox="0 0 '+(n+8)+' '+(n+8)+'" role="img" aria-label="คิวอาร์โค้ดเข้าห้อง" shape-rendering="crispEdges"><path d="'+P+'" fill="#000"/></svg>';
+}
+
+var LOC=typeof location==='undefined'?{search:'',protocol:'',href:''}:location;
+var Q={};LOC.search.replace(/^\?/,'').split('&').forEach(function(p){var i=p.indexOf('=');if(i>0)try{Q[p.slice(0,i)]=decodeURIComponent(p.slice(i+1));}catch(e){}});
+if(Q.r){student();return;}
+
+/* =====================================================================
+   จอครู
+   ===================================================================== */
+function mkGroup(n,ci,money){return {id:'g'+n,ci:ci,name:'กลุ่ม '+n,sentence:'',made:'',money:money,zone:'',scores:{}};}
+function fresh(){
+  var gs=[];for(var i=1;i<=8;i++)gs.push(mkGroup(i,i-1,200));
+  return {v:3,phase:0,big:false,seq:1,gseq:9,astarted:false,
+    cfg:{money:200,step:20,cardSecs:45,times:[0,7,3,5,10]},
+    groups:gs,
+    words:{conj:'',noun:'',verb:'',prep:'',sn:'',spc:'',spv:''},spare:[],
+    rubric:[{id:'r1',name:'ไวยากรณ์ถูกต้อง',max:3},{id:'r2',name:'จำแนกชนิดอนุประโยคถูก',max:2}],
+    market:[],queue:[],qtotal:0,qdone:0,started:false,auction:null,log:[],
+    timer:{remain:0,running:false,endAt:0}};
+}
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(!raw)return null;var o=JSON.parse(raw);if(!o||o.v!==3||!o.groups)return null;o.timer=o.timer||{remain:0};o.timer.running=false;return o;}catch(e){return null;}
+}
+var S=load()||fresh();
+/* ฟิลด์ที่เพิ่มภายหลัง: เติมให้ข้อมูลเก่า */
+S.words.spc=S.words.spc||'';S.words.spv=S.words.spv||'';S.spare=S.spare||[];
+S.votes=S.votes||{};S.vopen=S.vopen||{};S.focus=S.focus||'';
+S.net=S.net||{on:false,db:'',code:'',ks:[],lock:false,ok:[],kick:[]};
+if(S.auction)pauseCard(S.auction);
+var hist=[];
+var ui={tab:0,ask:null,room:false,event:null,evq:null,reveal:0,rulesOpen:false};
+var saveT=0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}netDirty();}
+function queueSave(){clearTimeout(saveT);saveT=setTimeout(save,300);}
+
+function gById(id){return S.groups.filter(function(g){return g.id===id;})[0];}
+function cById(id){return S.market.filter(function(c){return c.id===id;})[0];}
+function handOf(id){return S.market.filter(function(c){return c.owner===id;});}
+function isFree(c){return !c.paid&&!c.spare;}
+function wonOf(id){return handOf(id).filter(function(c){return !isFree(c);});}
+function cv(c){return {cat:c.cat,text:c.text,spare:c.spare,free:isFree(c)};}
+function newCard(cat,text,owner){return {id:'c'+(S.seq++),cat:cat,text:text,owner:owner||'',paid:0};}
+function logAdd(type,text){S.log.unshift({type:type,text:text});if(S.log.length>40)S.log.length=40;}
+function pauseCard(a){a.run=false;a.endAt=0;a.left=cardSecs()*1000;}
+function cardLeft(a){return a.run?Math.max(0,a.endAt-Date.now()):(a.left||0);}
+function cardSecs(){var v=S.cfg.cardSecs;return v==null?45:Math.max(0,Math.round(+v||0));}
+function phaseSecs(i){return Math.max(0,Math.round((+S.cfg.times[i]||0)*60));}
+function gameMins(){return (+S.cfg.times[1]||0)+(+S.cfg.times[2]||0)+(+S.cfg.times[3]||0);}
+function cardCount(){return ['conj','noun','verb','prep'].reduce(function(s,k){return s+lines(S.words[k]).length;},0);}
+function step(){return Math.max(1,+S.cfg.step||1);}
+function gs(g){return '--g:'+GCOL[g.ci%8];}
+
+function snap(){return JSON.stringify({groups:S.groups.map(function(g){return {id:g.id,money:g.money};}),market:S.market,queue:S.queue,qdone:S.qdone,auction:S.auction,log:S.log,seq:S.seq,spare:S.spare});}
+function commit(fn){hist.push(snap());if(hist.length>60)hist.shift();fn();save();render();}
+function undo(){
+  var s=hist.pop();if(!s)return;var o=JSON.parse(s);
+  S.market=o.market;S.queue=o.queue;S.qdone=o.qdone;S.auction=o.auction;S.log=o.log;S.seq=o.seq;S.spare=o.spare;
+  o.groups.forEach(function(x){var g=gById(x.id);if(g)g.money=x.money;});
+  if(S.auction)pauseCard(S.auction);
+  save();render();toast('ย้อนกลับแล้ว');
+}
+
+/* ---------- หัวจอและแถบล่าง ---------- */
+function hdr(){
+  var t=S.timer,showT=S.phase>=1&&phaseSecs(S.phase)>0;
+  return '<div class="top"><div class="wrap"><h1>ประมูลคำ ต่อประโยคซ้อน</h1>'+
+    '<ol class="steps" aria-label="ขั้นตอนของเกม">'+PHASES.map(function(p,i){return '<li class="'+(i===S.phase?'on':(i<S.phase?'done':''))+'"'+(i===S.phase?' aria-current="step"':'')+'>'+p+'</li>';}).join('')+'</ol>'+
+    '<div class="tools">'+(showT?'<div class="clock'+(t.remain<=0?' up':'')+'" role="timer"><b id="tmr">'+fmt(t.remain)+'</b>'+btn(t.running?'หยุด':'จับเวลา','tgo',{c:'sm'})+btn('+1 นาที','tadd',{c:'sm'})+btn('รีเซ็ต','trst',{c:'sm',al:'ตั้งเวลาขั้นนี้ใหม่'})+'</div>':'')+
+    (S.net.on&&S.net.ready?btn(roomLabel(),'room',{c:'sm go'}):'')+
+    btn('เสียง: '+(S.cfg.mute?'ปิด':'เปิด'),'mute',{c:'sm'})+btn('เพลง: '+['ปิด','เบา','ดัง'][musVol()],'music',{c:'sm',off:!!S.cfg.mute})+btn(S.big?'ตัวปกติ':'ตัวใหญ่','big',{c:'sm'})+'</div></div></div>';
+}
+function foot(){
+  var p=S.phase,back='',next='',tip='';
+  if(p===0){
+    var n=cardCount();
+    tip=n?'พร้อมเริ่ม: '+S.groups.length+' กลุ่ม การ์ด '+n+' ใบ เงินกลุ่มละ ฿'+S.cfg.money+' เพิ่มครั้งละ ฿'+S.cfg.step:'ยังไม่มีการ์ด กด "ใช้ค่าจากแผนทั้งหมด" หรือกรอกเองในแท็บการ์ดคำ';
+    next=btn('เริ่มกิจกรรม','start',{c:'big go',off:!n});
+  }else if(p===1){
+    back=btn('กลับไปตั้งค่า','askrestart');
+    if(!S.astarted){tip='อ่านกติกาให้นักเรียนฟัง แล้วกดเริ่มประมูล';next=btn('เริ่มประมูล','astart',{c:'big go'});}
+    else{var a=S.auction;
+      tip=!a?'การ์ดหมดแล้ว ไปขั้นต่อประโยคได้เลย':(!a.leader?'แตะกลุ่มที่เสนอราคา':'กลุ่มอื่นเสนอเพิ่ม แตะกลุ่มนั้น ถ้าไม่มีใครสู้ กดนับครั้ง');
+      back=btn('ย้อนกลับ','undo',{off:!hist.length});
+      next=btn('ไปต่อประโยค','nextask',{v:2,c:a?'':'big go'});}
+  }else if(p===2){back=btn('กลับไปประมูล','back');tip='แต่ละกลุ่มใช้คำเชื่อมและกริยาวลีที่ประมูลได้อย่างน้อยอย่างละ 1 ใบ'+(S.net.on?' แล้วส่งประโยคจากมือถือ':'');next=btn('ไปวิเคราะห์','phase',{v:3,c:'big go'});
+  }else if(p===3){var left=S.groups.filter(function(g){return !g.zone;}).length;back=btn('กลับไปต่อประโยค','back');tip=left?'เหลืออีก '+left+' กลุ่ม เลือกกลุ่ม อ่านประโยค แล้วกดช่องที่ห้องตกลงกัน':'จัดครบทุกกลุ่มแล้ว';next=btn('ไปสรุปผล','phase',{v:4,c:'big go'});
+  }else{back=btn('กลับไปวิเคราะห์','back');tip='กดให้คะแนนทุกกลุ่ม แล้วเปิดอันดับ';next=btn('เริ่มเกมใหม่','askrestart',{c:'big'});}
+  return '<div class="foot"><div class="wrap">'+back+'<p>'+esc(tip)+'</p>'+next+'</div></div>';
+}
+
+/* ---------- 0 ตั้งค่า ---------- */
+function num(label,path,val,sub){return '<label><span>'+label+(sub?' <small>'+sub+'</small>':'')+'</span><input type="number" min="0" inputmode="numeric" data-bind="'+path+'" data-type="num" value="'+esc(val)+'"></label>';}
+function ta(label,key,sub){return '<label><span>'+label+' <small id="cnt-'+key+'">'+lines(S.words[key]).length+' ใบ</small></span>'+(sub?'<small>'+sub+'</small>':'')+'<textarea rows="4" data-bind="words.'+key+'" placeholder="พิมพ์บรรทัดละ 1 คำ">'+esc(S.words[key])+'</textarea></label>';}
+function vSetup(){
+  var c=S.cfg,t=ui.tab,body='';
+  if(t===0)body='<section class="panel"><div class="nums"><div class="step"><span>จำนวนกลุ่ม</span>'+btn('−','gdel',{c:'sq',off:S.groups.length<=2,al:'ลดกลุ่ม'})+'<b>'+S.groups.length+'</b>'+btn('+','gadd',{c:'sq',off:S.groups.length>=8,al:'เพิ่มกลุ่ม'})+'</div>'+
+      num('เงินเริ่มต้น (บาท)','cfg.money',c.money)+num('เพิ่มครั้งละ (บาท)','cfg.step',c.step)+'</div>'+
+      '<h3>ชื่อกลุ่มและประโยคตั้งต้น</h3><div class="glist">'+S.groups.map(function(g,i){return '<div class="grow" style="'+gs(g)+'"><i class="sw"></i><input type="text" aria-label="ชื่อกลุ่มที่ '+(i+1)+'" data-bind="groups.'+i+'.name" value="'+esc(g.name)+'"><input type="text" class="w" aria-label="ประโยคตั้งต้นของกลุ่มที่ '+(i+1)+'" data-bind="groups.'+i+'.sentence" value="'+esc(g.sentence)+'" placeholder="ประโยคตั้งต้น เช่น แมวกินปลา"></div>';}).join('')+'</div></section>';
+  else if(t===1)body='<div class="two"><section class="panel"><h2>การ์ดที่ใช้ประมูล</h2><p class="mute">เปิดทีละใบ เรียงคำเชื่อม กริยาวลี ส่วนขยาย คำนาม และสุ่มลำดับภายในหมวด</p>'+
+      ta('คำเชื่อม','conj')+ta('กริยาวลี','verb','เช่น นอนอยู่บนโซฟา อนุประโยคต้องมีกริยา')+'<p id="csum"></p><details'+(S.words.prep||S.words.noun?' open':'')+'><summary>หมวดเสริม (ไม่บังคับ)</summary>'+ta('บุพบทวลี / ส่วนขยาย','prep')+ta('คำนาม','noun')+'</details></section>'+
+      '<section class="panel"><h2>การ์ดที่ไม่ต้องประมูล</h2>'+ta('Starter Pack แจกฟรีทุกกลุ่ม','sn','ใส่เฉพาะคำนาม ใช้เป็นประธานของอนุประโยค')+
+      '<h3>การ์ดสำรองในมือครู</h3><p class="mute">แจกในขั้นต่อประโยค ให้กลุ่มที่ประมูลหมวดนั้นไม่ได้เลย ต้องกรอกก่อนกดเริ่มกิจกรรม</p>'+ta('คำเชื่อมสำรอง','spc')+ta('กริยาวลีสำรอง','spv')+
+      '<div>'+btn('เติมตัวอย่างจากแผนเฉพาะช่องที่ว่าง','sample',{c:'sm'})+'</div></section></div>';
+  else if(t===2)body='<div class="two"><section class="panel"><h2>เวลา</h2><div class="nums">'+num('ประมูล (นาที)','cfg.times.1',c.times[1])+num('ต่อประโยค (นาที)','cfg.times.2',c.times[2])+num('วิเคราะห์ (นาที)','cfg.times.3',c.times[3])+num('สรุปผล (นาที)','cfg.times.4',c.times[4])+num('ต่อการ์ด (วินาที)','cfg.cardSecs',cardSecs(),'0 = ไม่จำกัด')+'</div>'+
+      '<p>เกมรวม <b id="gtot">'+gameMins()+'</b> นาที ไม่นับสรุปผล</p><p id="cmax"></p></section>'+
+      '<section class="panel"><h2>เกณฑ์คะแนน</h2><div class="glist">'+S.rubric.map(function(r,i){return '<div class="rrow"><input type="text" aria-label="ชื่อเกณฑ์" data-bind="rubric.'+i+'.name" value="'+esc(r.name)+'"><input type="number" min="1" aria-label="คะแนนเต็ม" data-bind="rubric.'+i+'.max" data-type="num" value="'+esc(r.max)+'">'+btn('ลบ','rubdel',{v:i,c:'sm',off:S.rubric.length<=1})+'</div>';}).join('')+'</div><div>'+btn('เพิ่มเกณฑ์','rubadd',{c:'sm'})+'</div><p class="mute">เงินคงเหลือไม่นับเป็นคะแนน ใช้ตัดสินเมื่อคะแนนเท่ากันเท่านั้น</p></section></div>';
+  else body=vNet();
+  return '<section class="quick"><div><h2>เริ่มเร็ว</h2><p>ตั้งเงิน ฿120 เพิ่มครั้งละ ฿10 เวลา 7-3-5 นาที ประโยคตั้งต้น 8 ประโยค และการ์ดทั้งหมดตามแผนในครั้งเดียว</p></div>'+btn('ใช้ค่าจากแผนทั้งหมด','plan',{c:'go big'})+'</section>'+
+    '<div class="tabs">'+['กลุ่ม','การ์ดคำ','เวลาและคะแนน','เล่นออนไลน์'].map(function(n,i){return '<button type="button" data-act="tab" data-v="'+i+'" class="'+(i===t?'on':'')+'" aria-pressed="'+(i===t)+'">'+n+'</button>';}).join('')+'</div>'+body;
+}
+function vNet(){
+  if(S.net.on&&S.net.ready)return '<section class="panel"><h2>ห้องออนไลน์</h2>'+roomBody()+'</section>';
+  return '<section class="panel"><h2>ให้นักเรียนประมูลจากมือถือ</h2><p>ครูฉายจอนี้ตามปกติ นักเรียนสแกนคิวอาร์ เลือกกลุ่ม แล้วเสนอราคา ส่งประโยค และโหวตชนิดอนุประโยคจากมือถือ ไม่ต้องล็อกอิน ถ้าอินเทอร์เน็ตหลุด ครูกดแทนบนจอนี้ได้ทุกอย่าง</p>'+
+    '<label><span>ที่อยู่ฐานข้อมูล Firebase</span><input type="url" id="dbIn" data-bind="net.db" value="'+esc(S.net.db||DB_URL)+'" placeholder="https://ชื่อโปรเจกต์-default-rtdb.asia-southeast1.firebasedatabase.app"></label>'+
+    '<div class="line" style="justify-content:flex-start">'+btn(N.st==='wait'?'กำลังเปิดห้อง':'เปิดห้อง','netopen',{c:'go',off:N.st==='wait'})+(N.err?'<p class="warn">'+esc(N.err)+'</p>':'')+'</div>'+
+    '<details data-k="how"><summary>ยังไม่มีฐานข้อมูล ทำครั้งเดียวตามนี้</summary><ol>'+
+    '<li>เข้า console.firebase.google.com ด้วยบัญชี Google แล้วกดสร้างโปรเจกต์ใหม่ (แพ็กเกจฟรี Spark)</li>'+
+    '<li>เปิดเมนู Realtime Database กด Create Database เลือก Singapore แล้วเลือก locked mode</li>'+
+    '<li>เปิดแท็บ Rules ลบของเดิม วางกฎด้านล่างนี้ แล้วกด Publish <div style="margin-block:8px">'+btn('คัดลอกกฎ','copyrules',{c:'sm'})+'</div><pre>'+esc(RULES)+'</pre></li>'+
+    '<li>กลับไปแท็บ Data คัดลอกที่อยู่ซึ่งขึ้นต้นด้วย https:// มาวางในช่องด้านบน</li>'+
+    '<li>ฝากไฟล์เกมนี้เป็นเว็บสาธารณะ เช่น GitHub Pages แล้วเปิดเกมจากลิงก์นั้น มือถือนักเรียนเปิดไฟล์ในเครื่องครูไม่ได้</li></ol></details></section>';
+}
+function joinUrl(){return LOC.href.split(/[?#]/)[0]+'?r='+S.net.code+(dbClean(DB_URL)===S.net.db?'':'&d='+encodeURIComponent(S.net.db.replace(/^https:\/\//,'')));}
+function devs(gid){return Object.keys(N.dev).filter(function(p){return allowed(p)&&(!gid||N.dev[p].g===gid);});}
+function allowed(p){return !!N.dev[p]&&!!gById(N.dev[p].g)&&S.net.kick.indexOf(p)<0&&(!S.net.lock||S.net.ok.indexOf(p)>=0);}
+function roomLabel(){return N.st==='on'?'ห้อง '+S.net.code+' ('+devs().length+' เครื่อง)':'ห้อง '+S.net.code+' หลุดการเชื่อมต่อ';}
+function roomBody(){
+  var u=joinUrl(),pub=/^https?:$/.test(LOC.protocol);
+  return (N.st!=='on'?'<p class="warn">'+esc(N.err||'กำลังเชื่อมต่อ ระหว่างนี้ครูกดบนจอนี้แทนได้')+'</p>':'')+
+    (pub?'':'<p class="warn">เปิดเกมจากไฟล์ในเครื่องอยู่ มือถือนักเรียนจะเข้าลิงก์นี้ไม่ได้ ต้องเปิดเกมจากเว็บที่ฝากไว้</p>')+
+    '<div class="qr">'+qrSvg(u)+'<div style="display:grid;gap:10px"><p>สแกนเพื่อเข้าห้อง</p><p class="code">'+S.net.code+'</p><p class="lnk mute">'+esc(u)+'</p><div class="line">'+btn('คัดลอกลิงก์','copylink',{c:'sm'})+btn(S.net.lock?'ปลดล็อกห้อง':'ล็อกไม่ให้เครื่องใหม่เข้า','netlock',{c:'sm'})+btn('ปิดห้อง','netclose',{c:'sm'})+'</div></div></div>'+
+    '<div class="chips">'+S.groups.map(function(g){var n=devs(g.id).length;return '<span class="tok" style="cursor:default;'+gs(g)+(n?'':';opacity:.45')+'">'+esc(g.name)+': '+n+' เครื่อง'+(n?' '+btn('ให้ออก','kick',{id:g.id,c:'sm',al:'ให้ทุกเครื่องของ '+g.name+' ออก'}):'')+'</span>';}).join('')+'</div>';
+}
+function updateCounts(){
+  Object.keys(S.words).forEach(function(k){var e=document.getElementById('cnt-'+k);if(e)e.textContent=lines(S.words[k]).length+' ใบ';});
+  var n=cardCount(),cs=document.getElementById('csum');
+  if(cs){cs.textContent=n===0?'ใส่การ์ดอย่างน้อย 1 ใบ':(n>16?'รวม '+n+' ใบ เกิน 16 ใบ อาจประมูลไม่ทันเวลา':'รวม '+n+' ใบ พอดีกับเวลา');cs.className=n===0||n>16?'warn':'ok';}
+  var cm=document.getElementById('cmax');
+  if(cm){var c2=cardSecs(),mx=Math.round(n*c2/6)/10,at=+S.cfg.times[1]||0;
+    cm.textContent=!c2?'ไม่จำกัดเวลาต่อการ์ด':(mx>at?'ถ้าใช้เต็มเวลาทุกใบจะใช้ '+mx+' นาที เกินเวลาประมูล '+at+' นาที แต่ปกติการ์ดส่วนใหญ่ปิดก่อนครบเวลา':'ถ้าใช้เต็มเวลาทุกใบจะใช้ '+mx+' นาที อยู่ในเวลาประมูล');cm.className=c2&&mx>at?'warn':'ok';}
+  var g=document.getElementById('gtot');if(g)g.textContent=gameMins();
+}
+
+/* ---------- 1 ประมูล ---------- */
+function prio(a){
+  var c=cById(a.cid);if(!c||(c.cat!=='conj'&&c.cat!=='verb')||a.open)return null;
+  var need=S.groups.filter(function(g){return !handOf(g.id).some(function(x){return x.cat===c.cat&&x.paid;});});
+  return need.length&&need.length<S.groups.length?need:null;
+}
+function nextPrice(a){return a.leader?a.bid+step():Math.max(a.bid,step());}
+function whyNot(g,a){var p=prio(a);if(p&&p.indexOf(g)<0)return 'มีหมวดนี้แล้ว รอรอบเปิด';if(g.money<nextPrice(a))return 'เงินไม่พอ';return '';}
+function canLead(g,a){return a.leader!==g.id&&!whyNot(g,a);}
+function openNext(){
+  if(S.queue.length){var id=S.queue.shift();S.qdone++;S.auction={cid:id,bid:0,leader:null,open:false,run:false,endAt:0,left:cardSecs()*1000};}
+  else S.auction=null;
+}
+function placeBid(g,n){
+  commit(function(){
+    var a=S.auction;a.leader=g.id;a.bid=n;a.count=0;
+    if(cardSecs()>0){
+      if(!a.run){if(a.left<=0)a.left=cardSecs()*1000;a.run=true;a.endAt=Date.now()+a.left;}
+      if(S.net.on&&a.endAt-Date.now()<8000)a.endAt=Date.now()+8000; /* กันเสนอวินาทีสุดท้ายตอนเล่นออนไลน์ */
+    }
+  });
+  snd('bid');
+}
+function starter(){var w=lines(S.words.sn);return w.length?'<p class="chips"><span class="small mute">ทุกกลุ่มมีคำนามแจกฟรี</span>'+w.map(function(x){return chip({cat:'noun',text:x,free:1});}).join('')+'</p>':'';}
+function stage(){
+  var a=S.auction,c=a&&cById(a.cid);
+  if(!a||!c)return '<section class="stage"><div class="awn"></div><div class="stin"><h2>ประมูลครบทุกใบแล้ว</h2>'+(S.log[0]?'<p>ล่าสุด: '+esc(S.log[0].text)+'</p>':'')+'</div></section>';
+  var g=a.leader?gById(a.leader):null,p=prio(a),ok=g&&a.bid>0&&g.money>=payOf(a),n=a.count||0;
+  return '<section class="stage"><div class="awn"></div><div class="stin">'+
+    '<div class="lotbar"><span>ใบที่ '+S.qdone+' จาก '+S.qtotal+'</span>'+
+      (p?'<div class="note"><span>รอบสิทธิ์ก่อน: กลุ่มที่ยังไม่มี'+CATS[c.cat]+'</span>'+btn('เปิดให้ทุกกลุ่ม','popen',{c:'sm'})+'</div>':'')+
+      (a.half?'<div class="note">ลดครึ่งราคา ผู้ชนะจ่าย ฿'+payOf(a)+'</div>':'')+
+      (cardSecs()>0?'<div class="ct" id="ctwrap"><b id="ctmr">'+fmt(secs(cardLeft(a)))+'</b>'+btn(a.run?'หยุด':'จับเวลา','cstart',{c:'sm ghost'})+btn('+10 วิ','cplus',{c:'sm ghost'})+'</div>':'')+'</div>'+
+    '<div class="lot">'+bigCard(c.cat,c.text)+
+      '<div class="price"><div class="ptag"><b>฿'+a.bid+'</b><span>'+(g?esc(g.name)+' นำอยู่':'ยังไม่มีผู้เสนอ')+'</span></div>'+
+      '<div class="pr">'+btn('−','bid',{v:-1,c:'sq',al:'ลดราคา'})+'<input type="number" min="0" id="bidIn" aria-label="พิมพ์ราคาเอง" data-chg="bidset" value="'+a.bid+'">'+btn('+','bid',{v:1,c:'sq',al:'เพิ่มราคา'})+'</div></div>'+
+      '<div class="acts">'+btn(n===0?'นับครั้งที่ 1':(n===1?'นับครั้งที่ 2':'ครั้งที่ 3 ขาย!'),'going',{c:'go big',off:!ok})+
+        '<div class="half">'+btn('ขายทันที','sell',{off:!ok})+btn('ข้ามใบนี้','skip',{c:'ghost'})+'</div>'+btn('จั่วการ์ดอีเวนต์','event',{c:'ghost sm'})+'</div>'+
+    '</div></div></section>';
+}
+function vAuction(){
+  if(!S.astarted){
+    var cs=cardSecs();
+    return '<section class="stage"><div class="awn"></div><div class="stin rules"><div style="display:grid;gap:12px"><h2 style="font-size:2rem">กติกาประมูล</h2><ul>'+
+      '<li>ทุกกลุ่มมีเงิน ฿'+S.cfg.money+' และได้คำนามแจกฟรี ใช้หรือไม่ใช้ก็ได้</li>'+
+      '<li>เสนอราคาเพิ่มครั้งละ ฿'+S.cfg.step+' กลุ่มที่ให้สูงสุดจ่ายเงินและได้การ์ด</li>'+
+      (cs>0?'<li>เมื่อมีกลุ่มแรกเสนอ จะจับเวลา '+cs+' วินาที หมดเวลาขายให้กลุ่มที่นำอยู่</li>':'')+
+      '<li>คำเชื่อมและกริยาวลี กลุ่มที่ยังไม่มีได้ประมูลก่อน</li>'+
+      '<li>ประโยคที่ส่งต้องใช้คำเชื่อมและกริยาวลีที่ประมูลได้ อย่างน้อยอย่างละ 1 ใบ</li>'+
+      '<li>ถ้าใช้ ว่า เมื่อ เพราะ จน ต้องเติมคำนามเป็นประธานของอนุประโยค</li>'+
+      '<li>เงินที่เหลือใช้ตัดสินเมื่อคะแนนเท่ากันเท่านั้น</li></ul></div>'+
+      (S.net.on&&S.net.ready?'<div style="display:grid;gap:8px;justify-items:center"><div class="qr" style="grid-template-columns:15rem">'+qrSvg(joinUrl())+'</div><p class="code">'+S.net.code+'</p><p>เข้าแล้ว '+devs().length+' เครื่อง</p></div>':'<div>'+bigCard('conj','คำเชื่อม')+'<div style="height:14px"></div>'+bigCard('verb','กริยาวลี')+'</div>')+
+      '</div></section>'+starter()+'<div class="tiles">'+S.groups.map(function(g){return tileBox(g,'<span class="st">'+esc(g.sentence||'ยังไม่ได้ใส่ประโยคตั้งต้น')+'</span>');}).join('')+'</div>';
+  }
+  var a=S.auction;
+  return stage()+'<div class="tiles">'+S.groups.map(function(g,i){
+    var lead=!!a&&a.leader===g.id,ok=!!a&&canLead(g,a),w=wonOf(g.id),tag=!a?'':(lead?'นำอยู่ที่ ฿'+a.bid:(whyNot(g,a)||'แตะเพื่อเสนอ ฿'+nextPrice(a)));
+    return '<button type="button" class="tile'+(lead?' lead':'')+'" style="'+gs(g)+'" data-act="lead" data-id="'+g.id+'"'+(ok?'':' disabled')+'><span class="hd"><span><kbd>'+(i+1)+'</kbd>'+esc(g.name)+'</span><b>฿'+g.money+'</b></span><span class="bd"><span class="st">'+esc(g.sentence||'ยังไม่ได้ใส่ประโยคตั้งต้น')+'</span>'+
+      (w.length?'<span class="chips">'+w.map(function(c){return chip(cv(c));}).join('')+'</span>':'')+(tag?'<span class="tag'+(ok||lead?'':' mute')+'">'+tag+'</span>':'')+'</span></button>';
+  }).join('')+'</div>'+starter()+'<p class="small mute">'+(S.log[0]?'ล่าสุด: '+esc(S.log[0].text)+' ':'')+'คีย์ลัด: เลข 1–8 เสนอราคาแทนกลุ่ม ลูกศรขึ้นลงปรับราคา N นับครั้ง X ข้าม Z ย้อนกลับ</p>';
+}
+function tileBox(g,inner){return '<div class="tile" style="'+gs(g)+'"><span class="hd"><span>'+esc(g.name)+'</span><b>฿'+g.money+'</b></span><div class="bd">'+inner+'</div></div>';}
+
+/* ---------- 2 ต่อประโยค ---------- */
+function seg(act,g,r,max,val,label){
+  if(max>5)return '<span class="step">'+btn('−',act,{g:g.id,r:r,v:Math.max(0,val-1),c:'sq',al:'ลด'+label})+'<b>'+val+'</b>'+btn('+',act,{g:g.id,r:r,v:Math.min(max,val+1),c:'sq',al:'เพิ่ม'+label})+'</span>';
+  var h='<span class="seg" role="group" aria-label="'+esc(label+' '+g.name)+'">';for(var i=0;i<=max;i++)h+='<button type="button" data-act="'+act+'" data-g="'+g.id+'" data-r="'+esc(r)+'" data-v="'+i+'" class="'+(i===val?'on':'')+'" aria-pressed="'+(i===val)+'">'+i+'</button>';return h+'</span>';
+}
+function vBuild(){
+  var left={conj:0,verb:0};S.spare.forEach(function(c){left[c.cat]++;});
+  return '<div><h2>ต่อประโยคตั้งต้นให้เป็นประโยคซ้อน</h2><p class="mute">การ์ดขอบประคือคำนามแจกฟรี ดาว ★ คือการ์ดสำรอง (เหลือคำเชื่อม '+left.conj+' ใบ กริยาวลี '+left.verb+' ใบ)</p></div>'+
+  '<div class="tiles wide">'+S.groups.map(function(g,i){
+    var h=handOf(g.id),sp='';
+    ['conj','verb'].forEach(function(k){if(!h.some(function(x){return x.cat===k&&(x.paid||x.spare);}))sp+=btn('แจก'+CATS[k]+'สำรอง','spare',{id:g.id,v:k,c:'sm go',off:!left[k]});});
+    return tileBox(g,'<p class="st" style="font-size:1.6rem;font-weight:700">'+esc(g.sentence||'ยังไม่ได้ใส่ประโยคตั้งต้น')+'</p><div class="chips">'+(h.length?h.slice().sort(function(a,b){return isFree(a)-isFree(b);}).map(function(c){return chip(cv(c));}).join(''):'<span class="mute">ยังไม่มีการ์ด</span>')+'</div>'+(sp?'<div class="chips">'+sp+'</div>':'')+
+      '<label><small>ประโยคที่กลุ่มแต่ง'+(S.net.on?' (ส่งจากมือถือ หรือครูพิมพ์แทน)':' (พิมพ์ไว้เพื่อฉายในขั้นวิเคราะห์ ไม่บังคับ)')+'</small><textarea rows="2" data-bind="groups.'+i+'.made">'+esc(g.made||'')+'</textarea></label>'+
+      '<div class="line"><span class="small">โบนัส: มีอนุประโยค 2 ชนิดขึ้นไป</span>'+seg('bonus',g,'',2,g.bonus||0,'โบนัส')+'</div>');
+  }).join('')+'</div>';
+}
+
+/* ---------- 3 วิเคราะห์ ---------- */
+function focusG(){return gById(S.focus)||S.groups.filter(function(g){return !g.zone;})[0]||S.groups[0];}
+function tally(gid){var v=S.votes[gid]||{},t={noun:0,adj:0,adv:0,none:0},n=0;Object.keys(v).forEach(function(p){if(t[v[p]]!=null){t[v[p]]++;n++;}});return {t:t,n:n};}
+function vBoard(){
+  var f=focusG(),open=!!S.vopen[f.id],T=tally(f.id);
+  var tok=function(g){return '<button type="button" class="tok'+(f.id===g.id?' on':'')+'" style="'+gs(g)+'" draggable="true" data-act="pick" data-id="'+g.id+'">'+esc(g.name)+'</button>';};
+  var tray=S.groups.filter(function(g){return !g.zone;});
+  return '<div class="toks" data-zone=""><b>ยังไม่ได้จัด</b>'+(tray.length?tray.map(tok).join(''):'<span class="mute">จัดครบทุกกลุ่มแล้ว</span>')+'</div>'+
+    '<section class="look" style="'+gs(f)+'"><div class="line"><h2>'+esc(f.name)+'</h2><span class="line">'+
+      (S.net.on?'<span>โหวตแล้ว '+T.n+' จาก '+devs().length+' เครื่อง</span>'+btn(open?'ซ่อนผลโหวต':'เปิดผลโหวต','vopen',{c:'sm',off:!T.n&&!open}):'')+
+      (f.zone?btn('เอาออกจากช่อง','unzone',{c:'sm'}):'')+btn('กลุ่มถัดไป','fnext',{c:'sm'})+'</span></div>'+
+      '<p class="big">'+esc(f.made||f.sentence||'ยังไม่มีประโยค')+'</p>'+
+      (f.made?'<p class="mute">ประโยคตั้งต้น: <span class="w">'+esc(f.sentence)+'</span></p>':'<p class="mute">นี่คือประโยคตั้งต้น ให้กลุ่มอ่านประโยคที่แต่งให้เพื่อนฟัง</p>')+'</section>'+
+    '<div class="zones">'+ZONES.map(function(z){
+      var inz=S.groups.filter(function(g){return g.zone===z.k;});
+      return '<div class="zone c-'+z.c+'" data-zone="'+z.k+'"><button type="button" class="put" data-act="zone" data-v="'+z.k+'" aria-label="วาง '+esc(f.name)+' ในช่อง '+z.t+'"><span>'+z.t+'</span>'+(open?'<span>'+T.t[z.k]+'</span>':'')+'</button>'+
+        (open?'<div class="vb"><i style="width:'+(T.n?Math.round(T.t[z.k]/T.n*100):0)+'%"></i></div>':'')+
+        '<p class="small">'+z.d+(z.q?'<br><b>ลองถาม:</b> '+z.q:'')+'</p><div class="toks">'+inz.map(tok).join('')+'</div></div>';
+    }).join('')+'</div>';
+}
+
+/* ---------- 4 สรุปผล ---------- */
+function totals(){return S.groups.map(function(g){return {g:g,t:S.rubric.reduce(function(s,r){return s+Math.min(+r.max||0,g.scores[r.id]||0);},0)+(g.bonus||0)};});}
+function ranked(){
+  var arr=totals().sort(function(a,b){return b.t-a.t||b.g.money-a.g.money;}),rank=0,prev=null;
+  arr.forEach(function(x,i){if(!prev||prev.t!==x.t||prev.g.money!==x.g.money)rank=i+1;x.rank=rank;x.tie=arr.some(function(y){return y!==x&&y.t===x.t;});prev=x;});
+  return arr;
+}
+function vResults(){
+  var rk=ranked(),n=rk.length,rev=Math.min(n,ui.reveal);
+  return '<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr))"><section class="score"><h2>ให้คะแนน</h2>'+totals().map(function(x){var g=x.g,z=ZONES.filter(function(z){return z.k===g.zone;})[0];
+      return '<div class="srow" style="'+gs(g)+'"><div><b>'+esc(g.name)+'</b><p class="w">'+esc(g.made||g.sentence)+'</p>'+(z?'<p class="small mute">'+z.t+'</p>':'')+'</div><div class="cr">'+S.rubric.map(function(r){var m=+r.max||0;return '<div><span>'+esc(r.name)+'</span>'+seg('score',g,r.id,m,Math.min(m,g.scores[r.id]||0),r.name)+'</div>';}).join('')+'<div><span>โบนัส</span>'+seg('bonus',g,'',2,g.bonus||0,'โบนัส')+'</div></div><div class="tt">'+x.t+'</div></div>';}).join('')+'</section>'+
+    '<section class="rank"><div class="line"><h2>อันดับ</h2><span class="line">'+(rev<n?btn('เปิดอันดับถัดไป','revnext',{c:'go'})+btn('แสดงทั้งหมด','revall',{c:'sm'}):btn('ซ่อนอันดับ','revhide',{c:'sm'}))+'</span></div>'+
+    rk.map(function(x,i){
+      if(i<n-rev)return '<div class="rk hid"><b>?</b><span class="nm">ยังไม่เปิด</span><b></b></div>';
+      return '<div class="rk'+(x.rank===1?' first':'')+'" style="'+gs(x.g)+'"><b>'+x.rank+'</b><span class="nm">'+esc(x.g.name)+(x.tie?'<small>คะแนนเท่ากัน ตัดสินด้วยเงินคงเหลือ ฿'+x.g.money+'</small>':'')+'</span><b>'+x.t+'</b></div>';}).join('')+'</section></div>';
+}
+
+/* ---------- วาดหน้าจอ ---------- */
+function ovlHtml(){
+  if(ui.ask)return dlg('<h2>'+esc(ui.ask.t)+'</h2><p>'+esc(ui.ask.d)+'</p><div class="line">'+btn(ui.ask.ok,ui.ask.act,{v:ui.ask.v,c:'go'})+btn('ยกเลิก','close')+'</div>');
+  var ev=ui.event;
+  if(ev)return dlg('<h2>'+esc(ev.t)+'</h2><p class="evd">'+esc(ev.d)+'</p>'+(ev.award?'<p>แตะกลุ่มที่ตอบถูกก่อน</p><div class="line">'+S.groups.map(function(g){return btn(esc(g.name),'evaward',{id:g.id,s:'background:'+GCOL[g.ci%8]+';color:#14193a'});}).join('')+'</div>':'')+'<div class="line">'+btn(ev.award?'ไม่มีใครตอบถูก':'เล่นต่อ','evclose',{c:ev.award?'':'go'})+'</div>');
+  if(ui.room&&S.net.on)return dlg('<h2>ห้องออนไลน์</h2>'+roomBody()+'<div class="line">'+btn('ปิดหน้านี้','close',{c:'go'})+'</div>');
+  return '';
+}
+function dlg(h){return '<div class="ovl"><div class="dlg" role="dialog" aria-modal="true">'+h+'</div></div>';}
+function renderHdr(){keepFocus(function(){$('#hdr').innerHTML=hdr();});netDirty();}
+function render(){
+  keepFocus(function(){
+    var y=window.scrollY,how=document.querySelector('details[data-k=how]'),op=how&&how.open;
+    document.documentElement.setAttribute('data-big',S.big?'1':'0');
+    $('#hdr').innerHTML=hdr();
+    $('#main').innerHTML=[vSetup,vAuction,vBuild,vBoard,vResults][S.phase]();
+    $('#foot').innerHTML=foot();
+    $('#ovl').innerHTML=ovlHtml();
+    if(op){how=document.querySelector('details[data-k=how]');if(how)how.open=true;}
+    window.scrollTo(0,y);
+  });
+  updateCounts();netDirty();
+}
+function setPhase(i){
+  S.phase=i;ui.ask=null;if(i===4)ui.reveal=0;if(i===3)S.focus=focusG().id;
+  if(S.auction&&i!==1&&S.auction.run){S.auction.left=cardLeft(S.auction);S.auction.run=false;}
+  S.timer.running=false;S.timer.remain=phaseSecs(i);
+  if(i>=2&&phaseSecs(i)>0&&i<4){S.timer.endAt=Date.now()+S.timer.remain*1000;S.timer.running=true;}
+  save();render();window.scrollTo(0,0);
+}
+
+/* ---------- เสียงและเอฟเฟกต์ ---------- */
+var AC=null,lastTick=-1;
+function tone(f,d,type,vol,at){var t=AC.currentTime+(at||0);var o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);}
+function snd(k){
+  if(S.cfg.mute)return;
+  try{
+    var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    AC=AC||new C();if(AC.state==='suspended')AC.resume();
+    if(k==='bid')tone(660,.07,'square',.08);
+    else if(k==='going'){tone(440,.18,'triangle',.18);tone(330,.22,'triangle',.18,.18);}
+    else if(k==='sold'){tone(110,.25,'sawtooth',.25);tone(165,.18,'square',.1,.02);tone(880,.3,'triangle',.12,.22);}
+    else if(k==='event'){[523,659,784].forEach(function(f,i){tone(f,.16,'triangle',.16,i*.12);});}
+    else if(k==='tick')tone(900,.05,'square',.07);
+    else if(k==='reveal')tone(520,.15,'triangle',.18);
+    else if(k==='win'){[523,659,784,1046].forEach(function(f,i){tone(f,.25,'triangle',.18,i*.14);});}
+  }catch(e){}
+}
+/* ---------- เพลงประกอบ: แต่งใหม่ สังเคราะห์ด้วย WebAudio ไม่มีไฟล์เพลง ----------
+   ทำนองเป็นลำดับในบันไดเสียง 5 เสียง (0=โด 1=เร 2=มี 3=ซอล 4=ลา 5=โดสูง) ช่องละเขบ็ตหนึ่งชั้น _ = เงียบ
+   b = เบส (ครึ่งเสียงจากโด) ทุก 4 ช่อง, เสียงฉิ่งและฉับสลับกันทุก 4 ช่อง */
+var _=null,SONGS={
+  auction:{bpm:124,v:1,b:[0,0,9,9,5,5,7,7,0,0,9,9,5,7,0,0],m:[5,_,6,5,4,_,3,_, 4,_,5,4,3,_,2,_, 2,3,4,_,5,_,4,3, 2,_,3,_,1,_,_,_, 5,_,6,5,7,_,6,5, 4,_,5,4,3,_,2,_, 2,3,4,3,2,_,1,2, 0,_,2,_,0,_,_,_]},
+  build:{bpm:84,v:2,soft:1,b:[0,0,9,9,5,5,7,7],m:[2,_,_,3,4,_,_,_, 5,_,4,_,3,_,_,_, 4,_,_,3,2,_,_,_, 1,_,2,_,1,_,_,_]},
+  drum:{bpm:132,v:1,drum:1,b:[0,0,0,0],m:[_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_]},
+  party:{bpm:138,v:1,b:[0,0,5,5,7,7,0,0],m:[5,5,_,6,7,_,6,5, 6,6,_,7,5,_,_,_, 4,4,_,5,6,_,5,4, 5,_,7,_,5,_,_,_]}
+};
+var MU={k:'',bus:null,i:0,t:0,nz:null};
+function musVol(){return S.cfg.mus==null?1:S.cfg.mus;}
+/* ขั้นตั้งค่าและขั้นวิเคราะห์ไม่มีเพลง เพื่อให้คุยกันได้ยิน */
+function musWant(){
+  if(S.cfg.mute||!musVol())return '';
+  if(S.phase===1)return S.astarted&&S.auction?'auction':'';
+  if(S.phase===2)return 'build';
+  if(S.phase===4)return !ui.reveal?'':(ui.reveal<S.groups.length?'drum':'party');
+  return '';
+}
+function mNote(f,t,d,type,vol){var o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(MU.bus);o.start(t);o.stop(t+d+.02);return o;}
+function mNoise(t,d,vol,hz){
+  if(!MU.nz){MU.nz=AC.createBuffer(1,Math.floor(AC.sampleRate*.3),AC.sampleRate);var a=MU.nz.getChannelData(0);for(var i=0;i<a.length;i++)a[i]=Math.random()*2-1;}
+  var n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=MU.nz;f.type='highpass';f.frequency.value=hz;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f);f.connect(g);g.connect(MU.bus);n.start(t);n.stop(t+d);
+}
+function musStep(g,i,t,sp){
+  var n=g.m[i%g.m.length],hz;
+  if(n!=null){hz=523.25*Math.pow(2,([0,2,4,7,9][n%5]+12*Math.floor(n/5))/12);mNote(hz,t,g.soft?.9:.38,'triangle',.2);mNote(hz*3,t,.07,'sine',.05);}
+  if(i%4===0)mNote(130.81*Math.pow(2,(g.b[i/4%g.b.length]-(g.b[i/4%g.b.length]>6?12:0))/12),t,g.soft?1:.4,'triangle',.24);
+  if(g.drum){mNoise(t,.09,i%4===0?.22:.1,1200);mNoise(t+sp/2,.07,.08,1200);}
+  if(!g.soft&&i%2===0)mNote(i%4===0?90:120,t,.13,'sine',i%4===0?.34:.14).frequency.exponentialRampToValueAtTime(48,t+.12);
+  if(!g.soft&&i%2===1)mNoise(t,.04,.05,6000);
+  if(i%4===2){var open=i%8===2;mNote(2790,t,open?.5:.07,'sine',.03);mNote(4210,t,open?.35:.05,'sine',.018);}
+}
+function musTick(){
+  try{
+    var k=musWant();
+    if(k!==MU.k){
+      if(!AC&&k)return;
+      if(MU.bus){var old=MU.bus,t=AC.currentTime;old.gain.cancelScheduledValues(t);old.gain.setTargetAtTime(0,t,.12);setTimeout(function(){try{old.disconnect();}catch(e){}},1200);MU.bus=null;}
+      MU.k=k;
+      if(k){MU.bus=AC.createGain();MU.bus.gain.value=musGain();MU.bus.connect(AC.destination);MU.i=0;MU.t=AC.currentTime+(k==='party'?1.1:.15);}
+    }
+    if(!k||!AC||AC.state!=='running')return;
+    MU.bus.gain.setTargetAtTime(musGain(),AC.currentTime,.1);
+    var g=SONGS[k],a=S.auction,fast=k==='auction'&&a&&a.run&&cardLeft(a)<=10000?1.25:1,sp=30/(g.bpm*fast);
+    if(MU.t<AC.currentTime)MU.t=AC.currentTime+.05;
+    while(MU.t<AC.currentTime+(document.hidden?1.5:.3)){musStep(g,MU.i++,MU.t,sp);MU.t+=sp;}
+  }catch(e){}
+}
+function musGain(){return (musVol()===2?.95:.4)*SONGS[MU.k].v*(ui.event?.4:1);}
+/* เบราว์เซอร์ยอมให้มีเสียงหลังการแตะครั้งแรกเท่านั้น */
+function wake(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C||S.cfg.mute)return;AC=AC||new C();if(AC.state==='suspended')AC.resume();}catch(e){}}
+setInterval(musTick,100);
+function stamp(t,sub){
+  try{var d=document.createElement('div');d.className='fx';d.innerHTML='<div class="stamp">'+esc(t)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>';document.body.appendChild(d);setTimeout(function(){try{d.remove();}catch(e){}},1000);}catch(e){}
+}
+function confetti(){
+  try{
+    for(var i=0;i<44;i++){var d=document.createElement('span');d.className='conf';d.style.left=Math.round(Math.random()*100)+'vw';d.style.background=GCOL[i%8];d.style.animationDelay=(Math.random()*0.8).toFixed(2)+'s';document.body.appendChild(d);(function(x){setTimeout(function(){try{x.remove();}catch(e){}},4200);})(d);}
+  }catch(e){}
+}
+function payOf(a){return a.half?Math.ceil(a.bid/2):a.bid;}
+var EVENTS=[
+  {t:'ภาษีคืนทุกกลุ่ม!',d:'ทุกกลุ่มได้รับเงินคืน ฿10',fx:function(){S.groups.forEach(function(g){g.money+=10;});}},
+  {t:'โอกาสทอง!',d:'กลุ่มที่มีเงินน้อยที่สุดได้เพิ่ม ฿20',fx:function(){var m=Math.min.apply(null,S.groups.map(function(g){return g.money;}));S.groups.forEach(function(g){if(g.money===m)g.money+=20;});}},
+  {t:'ลดครึ่งราคา!',d:'การ์ดใบนี้ ผู้ชนะจ่ายแค่ครึ่งเดียวของราคาที่ประมูลได้',fx:function(){if(S.auction)S.auction.half=true;}},
+  {t:'ประมูลเงียบ!',d:'ห้ามพูดราคาเป็นเวลา 1 นาที ให้ชูนิ้วบอกราคาแทน'},
+  {t:'คำถามด่วน!',d:'อนุประโยคต้องขึ้นต้นด้วยอะไร กลุ่มที่ตอบถูกก่อนได้เงินรางวัล ฿10',award:10},
+  {t:'คำถามด่วน!',d:'ประโยคซ้อนประกอบด้วยอะไรบ้าง กลุ่มที่ตอบถูกก่อนได้เงินรางวัล ฿10',award:10},
+  {t:'คำถามด่วน!',d:'ยกตัวอย่างคำเชื่อมอนุประโยค 3 คำ กลุ่มที่ตอบถูกก่อนได้เงินรางวัล ฿10',award:10}
+];
+function drawEvent(){
+  if(!S.auction)return;
+  if(!ui.evq||!ui.evq.length)ui.evq=shuffle(EVENTS.map(function(e,i){return i;}));
+  var ev=EVENTS[ui.evq.shift()];ui.event=ev;
+  commit(function(){var a=S.auction;if(a.run){a.left=cardLeft(a);a.run=false;a.endAt=0;ev.res=true;}else ev.res=false;if(ev.fx)ev.fx();logAdd('event','อีเวนต์: '+ev.t+' '+ev.d);});
+  snd('event');
+}
+/* การ์ดหยุดเวลาระหว่างอ่านอีเวนต์ ปิดแล้วเดินต่อ */
+function closeEvent(){var ev=ui.event,a=S.auction;ui.event=null;if(ev&&ev.res&&a&&a.leader&&!a.run&&cardSecs()>0){a.endAt=Date.now()+Math.max(1000,a.left);a.run=true;}}
+
+/* ---------- การกระทำในเกม ---------- */
+function doStart(){
+  var cfg=S.cfg;if(!cardCount()){toast('ใส่การ์ดสำหรับประมูลอย่างน้อย 1 ใบก่อนเริ่ม','err');return;}
+  S.seq=1;S.market=[];hist=[];S.log=[];S.auction=null;S.queue=[];S.qdone=0;S.astarted=false;S.votes={};S.vopen={};S.focus='';
+  ['conj','noun','verb','prep'].forEach(function(k){lines(S.words[k]).forEach(function(w){S.market.push(newCard(k,w));});});
+  ['conj','verb','prep','noun'].forEach(function(k){S.queue=S.queue.concat(shuffle(S.market.filter(function(c){return c.cat===k;}).map(function(c){return c.id;})));});
+  S.qtotal=S.queue.length;
+  S.spare=[];lines(S.words.spc).forEach(function(w){S.spare.push({id:'s'+(S.seq++),cat:'conj',text:w});});lines(S.words.spv).forEach(function(w){S.spare.push({id:'s'+(S.seq++),cat:'verb',text:w});});
+  S.groups.forEach(function(g){
+    g.money=+cfg.money||0;g.zone='';g.scores={};g.bonus=0;g.made='';
+    lines(S.words.sn).forEach(function(w){S.market.push(newCard('noun',w,g.id));});
+  });
+  S.started=true;setPhase(1);
+}
+function skipCard(){
+  var a=S.auction;if(!a)return;var sc=cById(a.cid);
+  commit(function(){logAdd('skip','ไม่มีใครประมูล "'+(sc?sc.text:'')+'"');openNext();});
+}
+function sell(){
+  var a=S.auction;if(!a)return;var g=gById(a.leader),c=cById(a.cid),cost=payOf(a),half=a.half;
+  if(!g||!c||a.bid<=0||g.money<cost){toast('เงินของกลุ่มไม่พอสำหรับราคานี้','err');return;}
+  commit(function(){
+    g.money-=cost;c.owner=g.id;c.paid=cost;
+    logAdd('sale',g.name+' ประมูลได้ "'+c.text+'" ราคา ฿'+cost+(half?' (ลดครึ่งราคา)':''));
+    openNext();
+  });
+  snd('sold');stamp('ขายแล้ว!',g.name+' ได้ "'+c.text+'"');
+}
+function setBid(v){
+  var a=S.auction;if(!a)return;v=Math.max(0,Math.round(+v||0));
+  var g=a.leader?gById(a.leader):null;
+  if(g&&g.money<v){toast(g.name+' มีเงินไม่พอ เหลือ ฿'+g.money,'err');var b=$('#bidIn');if(b)b.value=a.bid;return;}
+  if(v===a.bid)return;
+  commit(function(){a=S.auction;a.bid=v;a.count=0;if(!v)a.leader=null;});snd('bid');
+}
+
+/* ---------- ออนไลน์: ฝั่งครู (จอครูเป็นผู้ตัดสินทุกการเสนอราคา) ---------- */
+var N={st:'off',err:'',dev:{},es:null,busy:false,again:false,last:'',t:0,done:{},tries:0};
+function pubState(){
+  var a=S.auction,c=a&&cById(a.cid),f=S.phase===3?focusG():null,p=a?prio(a):null,rk=null;
+  if(S.phase===4){var r=ranked(),n=r.length,rv=Math.min(n,ui.reveal);rk=r.map(function(x,i){return i<n-rv?0:{r:x.rank,g:x.g.id,t:x.t};});}
+  return {v:1,ph:S.phase,as:S.astarted?1:0,lock:S.net.lock?1:0,ok:S.net.lock?S.net.ok:[],kick:S.net.kick,q:[S.qdone,S.qtotal],step:step(),
+    gs:S.groups.map(function(g){return {id:g.id,ci:g.ci,n:g.name,s:g.sentence,m:g.money,z:g.zone,made:g.made||'',b:g.bonus||0,h:handOf(g.id).map(cv)};}),
+    a:c&&S.astarted?{c:a.cid,cat:c.cat,x:c.text,b:a.bid,l:a.leader,nx:nextPrice(a),run:a.run?1:0,e:a.run?a.endAt:a.left,cs:cardSecs(),n:a.count||0,h:a.half?1:0,pr:p?p.map(function(g){return g.id;}):null}:null,
+    ev:ui.event?{t:ui.event.t,d:ui.event.d}:null,
+    f:f?{g:f.id,open:S.vopen[f.id]?1:0,t:S.vopen[f.id]?tally(f.id).t:null}:null,rk:rk,
+    tr:S.timer.running?1:0,te:S.timer.running?S.timer.endAt:S.timer.remain};
+}
+function rurl(p){return S.net.db+'/rooms/'+S.net.code+'/'+p+'.json';}
+function netDirty(){if(!S||!S.net||!S.net.on||typeof N==='undefined')return;clearTimeout(N.t);N.t=setTimeout(function(){netPush();},100);}
+/* กฎ Firebase บังคับให้ทุกการเขียนต้องแสดงกุญแจก่อนหน้า (p) และเปลี่ยนกุญแจใหม่ (k) นักเรียนอ่านกุญแจไม่ได้จึงแก้สถานะเกมไม่ได้ */
+function netPush(force,end){
+  if(!S.net.on||!S.net.code)return;
+  if(N.busy){N.again=N.again||{};N.again.f=N.again.f||force;N.again.e=N.again.e||end;return;}
+  var j=JSON.stringify(end?{v:1,end:1}:pubState());if(j===N.last&&!force)return;
+  var nk=rid(24),p=S.net.ks[0]||'',a=S.auction;
+  S.net.ks.push(nk);if(S.net.ks.length>8)S.net.ks.splice(1,1);
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  N.busy=true;
+  function after(wait){N.busy=false;var g=N.again;N.again=false;
+    if(wait)setTimeout(function(){netPush(true,end);},wait);else if(g)netPush(g.f,g.e);}
+  fetch(rurl('host')+'?print=silent',{method:'PUT',body:JSON.stringify({k:nk,p:p,pub:{j:j,l:a?Math.round(cardLeft(a)):0,tl:S.timer.running?Math.max(0,S.timer.endAt-Date.now()):S.timer.remain*1000}})}).then(function(r){
+    if(r.ok){S.net.ks=[nk];N.last=j;N.tries=0;if(end){netOff();return;}netUp();after();return;}
+    S.net.ks=S.net.ks.filter(function(x){return x!==nk;});
+    if(r.status===401||r.status===403){
+      S.net.ks.push(S.net.ks.shift());S.net.ks=S.net.ks.filter(Boolean);N.tries++;
+      if(!S.net.ready){ /* ห้องใหม่: รหัสชนกับห้องเก่า ลองรหัสอื่น */
+        if(N.tries<4){S.net.code=newCode();S.net.ks=[];after(10);return;}
+        netFail('ฐานข้อมูลไม่อนุญาตให้เขียน ตรวจว่าวางกฎในแท็บ Rules และกด Publish แล้ว');return;}
+      if(N.tries<=S.net.ks.length+1){after(50);return;}
+      N.st='err';N.err='ห้องนี้ถูกควบคุมจากหน้าจออื่น ปิดห้องแล้วเปิดใหม่';N.busy=false;renderHdr();return;
+    }
+    if(!S.net.ready){netFail(r.status===404?'ไม่พบฐานข้อมูลนี้ ตรวจที่อยู่อีกครั้ง':'ฐานข้อมูลตอบกลับผิดพลาด ('+r.status+')');return;}
+    netDown();after(3000);
+  }).catch(function(){
+    if(!S.net.ready){netFail('ต่อฐานข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตและที่อยู่ ถ้าเปิดเกมจากหน้า Claude จะเล่นออนไลน์ไม่ได้ ต้องเปิดจากเว็บที่ฝากไว้');return;}
+    netDown();after(3000);
+  });
+}
+function newCode(){return String(10000+Math.floor(Math.random()*90000));}
+function netUp(){
+  var ch=N.st!=='on';N.st='on';N.err='';
+  if(!S.net.ready){S.net.ready=true;save();}
+  if(!N.es)N.es=listen(rurl('in'),onIn,function(ok){if(!ok)netDown();else if(N.st!=='on'){N.st='on';N.err='';render();}});
+  if(ch)render();
+}
+function netDown(){if(N.st==='on'){N.st='err';N.err='';renderHdr();}}
+function netFail(m){netOff();N.err=m;render();}
+function netOff(){if(N.es)N.es.close();N.es=null;N.st='off';N.busy=false;N.again=false;N.dev={};N.last='';N.tries=0;S.net={on:false,db:S.net.db,code:'',ks:[],lock:false,ok:[],kick:[]};ui.room=false;save();render();}
+function netOpen(){
+  var db=dbClean(S.net.db||DB_URL);
+  if(!db){N.err='ที่อยู่ไม่ถูกต้อง ต้องลงท้ายด้วย firebasedatabase.app หรือ firebaseio.com';render();return;}
+  N.err='';N.st='wait';N.tries=0;S.net={on:true,db:db,code:newCode(),ks:[],lock:false,ok:[],kick:[],ready:false};render();
+}
+function onIn(tree){
+  var d=(tree&&tree.dev)||{},before=JSON.stringify(N.dev);N.dev={};
+  Object.keys(d).forEach(function(p){if(d[p]&&typeof d[p].g==='string')N.dev[p]={g:d[p].g};});
+  var acts=(tree&&tree.act)||{};
+  Object.keys(acts).sort().forEach(function(id){
+    if(N.done[id])return;N.done[id]=1;
+    try{onAct(acts[id]||{});}catch(e){}
+    fetch(rurl('in/act/'+encodeURIComponent(id))+'?print=silent',{method:'DELETE'}).catch(function(){});
+  });
+  if(before!==JSON.stringify(N.dev)){if(S.phase===0||S.phase===3||!S.astarted||ui.room)render();else renderHdr();}
+}
+function onAct(o){
+  var p=String(o.p||'');if(!allowed(p))return;
+  var g=gById(N.dev[p].g),a=S.auction,n=Math.round(+o.n||0);
+  if(o.t==='bid'){
+    if(S.phase!==1||!S.astarted||!a||ui.event||o.c!==a.cid||n<nextPrice(a)||n>g.money||!canLead(g,a))return;
+    placeBid(g,n);
+  }else if(o.t==='made'&&S.phase===2){
+    var x=String(o.x||'').trim().slice(0,300);if(!x||x===g.made)return;g.made=x;save();render();toast(g.name+' ส่งประโยคแล้ว');snd('reveal');
+  }else if(o.t==='vote'&&S.phase===3){
+    var f=focusG(),z=String(o.z||'');if(o.g!==f.id||!ZONES.some(function(q){return q.k===z;}))return;
+    (S.votes[f.id]=S.votes[f.id]||{})[p]=z;save();render();
+  }
+}
+function copy(t,msg){
+  try{navigator.clipboard.writeText(t).then(function(){toast(msg);},function(){toast('คัดลอกไม่ได้ เลือกข้อความแล้วคัดลอกเอง','err');});}catch(e){toast('คัดลอกไม่ได้ เลือกข้อความแล้วคัดลอกเอง','err');}
+}
+
+/* ---------- เหตุการณ์ ---------- */
+var app=document.body;
+function act(d){
+  var v=d.v,id=d.id,a=S.auction,g;wake();
+  switch(d.act){
+    case 'phase':setPhase(+v);break;
+    case 'nextask':if(a){ui.ask={t:'จบการประมูลตอนนี้?',d:'ยังเหลือการ์ดอีก '+(S.queue.length+1)+' ใบ กลับมาประมูลต่อภายหลังได้',ok:'ไปต่อประโยค',act:'phase',v:2};render();}else setPhase(+v);break;
+    case 'back':setPhase(S.phase-1);break;
+    case 'undo':undo();break;
+    case 'close':ui.ask=null;ui.room=false;render();break;
+    case 'big':S.big=!S.big;save();render();break;
+    case 'tgo':
+      if(S.timer.running){S.timer.remain=secs(S.timer.endAt-Date.now());S.timer.running=false;}
+      else{if(S.timer.remain<=0)S.timer.remain=phaseSecs(S.phase);S.timer.endAt=Date.now()+S.timer.remain*1000;S.timer.running=true;}
+      save();renderHdr();break;
+    case 'tadd':if(S.timer.running){S.timer.endAt+=60000;S.timer.remain=secs(S.timer.endAt-Date.now());}else S.timer.remain+=60;save();renderHdr();break;
+    case 'trst':S.timer.running=false;S.timer.remain=phaseSecs(S.phase);save();renderHdr();break;
+    case 'tab':ui.tab=+v;render();break;
+    case 'gadd':
+      if(S.groups.length<8){var used=S.groups.map(function(g){return g.ci;}),ci=0;while(used.indexOf(ci)>=0)ci++;var ng=mkGroup(S.gseq++,ci,+S.cfg.money||0);ng.name='กลุ่ม '+(S.groups.length+1);S.groups.push(ng);save();render();}
+      break;
+    case 'gdel':if(S.groups.length>2){S.groups.pop();save();render();}break;
+    case 'rubadd':S.rubric.push({id:'r'+(S.seq++)+'x'+S.rubric.length,name:'เกณฑ์ใหม่',max:2});save();render();break;
+    case 'rubdel':if(S.rubric.length>1){S.rubric.splice(+v,1);save();render();}break;
+    case 'sample':sample('');break;
+    case 'plan':
+      if(cardCount()||S.groups.some(function(g){return g.sentence;})){ui.ask={t:'ใช้ค่าจากแผนทั้งหมด?',d:'เงิน เวลา การ์ด และประโยคตั้งต้นที่กรอกไว้จะถูกแทนที่ ชื่อกลุ่มและเกณฑ์คะแนนคงเดิม',ok:'แทนที่ด้วยค่าจากแผน',act:'plan2'};render();}else usePlan();break;
+    case 'plan2':ui.ask=null;usePlan();break;
+    case 'mute':S.cfg.mute=!S.cfg.mute;save();render();snd('bid');break;
+    case 'music':S.cfg.mus=(musVol()+1)%3;save();render();break;
+    case 'start':doStart();break;
+    case 'askrestart':ui.ask={t:'กลับไปตั้งค่าใหม่?',d:'เงิน การ์ด ประโยคที่แต่ง คะแนน และผลวิเคราะห์ของรอบนี้จะถูกล้าง ค่าที่ตั้งไว้ยังอยู่',ok:'ล้างและกลับไปตั้งค่า',act:'restart2'};render();break;
+    case 'restart2':S.started=false;S.astarted=false;S.auction=null;S.queue=[];S.market=[];S.votes={};S.vopen={};S.groups.forEach(function(g){g.made='';g.zone='';g.scores={};g.bonus=0;g.money=+S.cfg.money||0;});hist=[];ui.tab=0;setPhase(0);break;
+    case 'astart':
+      S.astarted=true;
+      if(phaseSecs(1)>0){S.timer.remain=phaseSecs(1);S.timer.endAt=Date.now()+S.timer.remain*1000;S.timer.running=true;}
+      openNext();save();render();window.scrollTo(0,0);break;
+    case 'bid':if(a)setBid(a.bid+(+v)*step());break;
+    case 'lead':if(a){g=gById(id);if(g&&canLead(g,a))placeBid(g,nextPrice(a));}break;
+    case 'going':
+      if(a){g=a.leader?gById(a.leader):null;if(!g||a.bid<=0||g.money<payOf(a))break;
+        if((a.count||0)>=2)sell();else{a.count=(a.count||0)+1;snd('going');stamp('ครั้งที่ '+a.count);save();render();}}
+      break;
+    case 'popen':if(a)commit(function(){S.auction.open=true;});break;
+    case 'sell':sell();break;
+    case 'skip':skipCard();break;
+    case 'event':drawEvent();break;
+    case 'evclose':closeEvent();save();render();break;
+    case 'evaward':{var ev=ui.event;g=gById(id);if(ev&&g){commit(function(){closeEvent();g.money+=ev.award;logAdd('event','อีเวนต์: '+g.name+' ตอบถูก ได้ ฿'+ev.award);});snd('win');toast(g.name+' ได้เงินรางวัล ฿'+ev.award);}break;}
+    case 'cstart':
+      if(a&&cardSecs()>0){
+        if(a.run){a.left=cardLeft(a);a.run=false;a.endAt=0;}
+        else{if(a.left<=0)a.left=cardSecs()*1000;a.endAt=Date.now()+a.left;a.run=true;}
+        save();render();}
+      break;
+    case 'cplus':if(a){if(a.run)a.endAt+=10000;else a.left=(a.left||0)+10000;save();render();}break;
+    case 'spare':{
+      var si=-1;S.spare.some(function(c,i){if(c.cat===v){si=i;return true;}return false;});
+      if(si<0){toast('การ์ดสำรองหมวดนี้หมดแล้ว','err');break;}
+      g=gById(id);
+      commit(function(){var sc=S.spare.splice(si,1)[0],nc=newCard(sc.cat,sc.text,id);nc.spare=1;S.market.push(nc);logAdd('spare','แจกการ์ดสำรอง "'+sc.text+'" ให้ '+(g?g.name:''));});
+      break;}
+    case 'bonus':g=gById(d.g);if(g){var nb=Math.max(0,Math.min(2,+v));if(nb>(g.bonus||0))snd('win');g.bonus=nb;save();render();}break;
+    case 'score':{g=gById(d.g);var rr=S.rubric.filter(function(r){return r.id===d.r;})[0];if(g&&rr){g.scores[d.r]=Math.max(0,Math.min(+rr.max||0,+v));save();render();}break;}
+    case 'pick':S.focus=id;save();render();break;
+    case 'zone':g=focusG();g.zone=v;S.focus=g.id;save();render();break;
+    case 'unzone':g=focusG();g.zone='';S.focus=g.id;save();render();break;
+    case 'fnext':{var cur=S.groups.indexOf(focusG()),n=S.groups.length,k=0;for(var i=1;i<=n;i++){if(!S.groups[(cur+i)%n].zone){k=i;break;}}S.focus=S.groups[(cur+(k||1))%n].id;save();render();break;}
+    case 'vopen':g=focusG();S.vopen[g.id]=!S.vopen[g.id];save();render();break;
+    case 'revnext':ui.reveal=Math.min(S.groups.length,ui.reveal+1);if(ui.reveal>=S.groups.length){snd('win');confetti();}else snd('reveal');render();break;
+    case 'revall':ui.reveal=S.groups.length;render();break;
+    case 'revhide':ui.reveal=0;render();break;
+    case 'room':ui.room=true;render();break;
+    case 'netopen':netOpen();break;
+    case 'netclose':ui.ask={t:'ปิดห้องออนไลน์?',d:'มือถือทุกเครื่องจะหลุดจากเกม เกมบนจอครูเล่นต่อได้',ok:'ปิดห้อง',act:'netclose2'};render();break;
+    case 'netclose2':ui.ask=null;if(N.st==='on')netPush(true,true);else netOff();break;
+    case 'netlock':S.net.ok=S.net.lock?[]:devs();S.net.lock=!S.net.lock;save();render();break;
+    case 'kick':S.net.kick=S.net.kick.concat(devs(id));save();render();break;
+    case 'copylink':copy(joinUrl(),'คัดลอกลิงก์แล้ว');break;
+    case 'copyrules':copy(RULES,'คัดลอกกฎแล้ว');break;
+  }
+}
+app.addEventListener('click',function(e){var el=e.target.closest('[data-act]');if(!el||el.disabled)return;act(el.dataset);});
+app.addEventListener('change',function(e){if(e.target.dataset.chg==='bidset')setBid(e.target.value);});
+app.addEventListener('input',function(e){
+  var el=e.target,p=el.dataset.bind;if(!p)return;
+  var val=el.dataset.type==='num'?Math.max(0,el.value===''?0:Number(el.value)):el.value;
+  var k=p.split('.'),o=S;for(var i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=val;
+  if(p==='cfg.money'&&!S.started)S.groups.forEach(function(g){g.money=val;});
+  updateCounts();if(S.phase===0)$('#foot').innerHTML=foot();queueSave();
+});
+app.addEventListener('keydown',function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(e.key==='Escape'){if(ui.event)act({act:'evclose'});else if(ui.ask||ui.room)act({act:'close'});return;}
+  if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName||'')||S.phase!==1||!S.astarted||ui.ask||ui.event||ui.room)return;
+  var m=/^(?:Digit|Numpad)([1-8])$/.exec(e.code),d=null;
+  if(m){var g=S.groups[m[1]-1];if(g)d={act:'lead',id:g.id};}
+  else d={ArrowUp:{act:'bid',v:1},ArrowDown:{act:'bid',v:-1},KeyN:{act:'going'},KeyX:{act:'skip'},KeyZ:{act:'undo'}}[e.code];
+  if(d){e.preventDefault();act(d);}
+});
+app.addEventListener('dragstart',function(e){
+  var el=e.target.closest('[data-act="pick"]');if(!el)return;
+  try{e.dataTransfer.setData('text/plain',el.dataset.id);e.dataTransfer.effectAllowed='move';}catch(x){}
+});
+app.addEventListener('dragover',function(e){var z=e.target.closest('[data-zone]');if(z){e.preventDefault();z.classList.add('over');}});
+app.addEventListener('dragleave',function(e){var z=e.target.closest('[data-zone]');if(z)z.classList.remove('over');});
+app.addEventListener('drop',function(e){
+  var z=e.target.closest('[data-zone]');if(!z)return;e.preventDefault();
+  var id='';try{id=e.dataTransfer.getData('text/plain');}catch(x){}
+  var g=gById(id);if(g){g.zone=z.dataset.zone;S.focus=g.id;save();render();}
+});
+
+/* ---------- ค่าจากแผน ---------- */
+var PLAN_SENTS=['แมวกินปลา','ครูเห็นนักเรียน','แม่บอกลูก','เด็กอ่านหนังสือ','ชาวบ้านปลูกข้าว','เพื่อนรู้ข่าว','หมอรักษาคนไข้','พ่อเล่านิทาน'];
+var PLAN={conj:'ที่\nซึ่ง\nอัน\nว่า\nให้\nเพราะ\nเมื่อ\nจน',verb:'นอนอยู่บนโซฟา\nตั้งใจอ่านหนังสือ\nมาจากต่างจังหวัด\nหลับไปแล้ว\nชอบช่วยเหลือผู้อื่น\nตั้งอยู่ในหมู่บ้านนี้\nทำงานอย่างหนัก\nประสบความสำเร็จในการสอบ',sn:'โรงเรียน\nหนังสือ\nเพื่อน\nอาหาร',spc:'จึง\nดังนั้น\nหากว่า\nขณะที่',spv:'เผลอหลับไป\nกลัวเสียงปืน\nหัวเราะดังมาก\nนอนไม่พอ'};
+function sample(m){
+  Object.keys(PLAN).forEach(function(k){if(!(S.words[k]||'').trim())S.words[k]=PLAN[k];});
+  S.groups.forEach(function(g,i){if(!(g.sentence||'').trim())g.sentence=PLAN_SENTS[i%8];});
+  save();render();toast(m||'เติมช่องที่ว่างจากแผนแล้ว');
+}
+function usePlan(){
+  S.words={conj:'',noun:'',verb:'',prep:'',sn:'',spc:'',spv:''};S.groups.forEach(function(g){g.sentence='';});
+  S.cfg.money=120;S.cfg.step=10;S.cfg.cardSecs=45;S.cfg.times=[0,7,3,5,10];S.groups.forEach(function(g){g.money=120;});
+  sample('ใช้ค่าจากแผนแล้ว');
+}
+
+/* ---------- นาฬิกา ---------- */
+function cardTick(){
+  var a=S.auction;if(!a||!a.run||S.phase!==1||!S.astarted||ui.ask)return;
+  var r=secs(cardLeft(a)),el=document.getElementById('ctmr');if(el)el.textContent=fmt(r);
+  var w=document.getElementById('ctwrap');if(w)w.classList.toggle('low',r<=10);
+  if(r>0&&r<=5&&r!==lastTick){lastTick=r;snd('tick');}
+  if(r>0)return;
+  a.run=false;a.endAt=0;a.left=0;
+  var g=a.leader?gById(a.leader):null;
+  if(g&&a.bid>0&&g.money>=payOf(a))sell();
+  else{toast('หมดเวลา ไม่มีผู้ประมูล ข้ามการ์ดนี้');skipCard();}
+}
+setInterval(function(){
+  cardTick();
+  var t=S.timer;if(!t.running)return;
+  t.remain=secs(t.endAt-Date.now());
+  var el=document.getElementById('tmr');if(el)el.textContent=fmt(t.remain);
+  if(t.remain<=0){t.running=false;save();renderHdr();toast('หมดเวลาของขั้นนี้');}
+},250);
+/* ส่งเวลาที่เหลือซ้ำ เพื่อให้มือถือที่เพิ่งต่อใหม่ไม่เพี้ยน */
+setInterval(function(){if(S.net.on&&N.st==='on'&&((S.auction&&S.auction.run)||S.timer.running))netPush(true);},6000);
+
+if(!S.timer.remain&&S.phase>=1)S.timer.remain=phaseSecs(S.phase);
+if(S.net.on&&!S.net.ready){S.net.on=false;S.net.code='';S.net.ks=[];}
+render();
+
+/* =====================================================================
+   มือถือนักเรียน (?r=รหัสห้อง&d=ฐานข้อมูล)
+   ===================================================================== */
+function student(){
+  var code=String(Q.r).replace(/\D/g,''),db=dbClean(Q.d||DB_URL),SK='prakan-kham-st-'+code;
+  var me={p:'',g:''},P=null,on=false,l0=0,t0=0,at=0,draft=null,sent='',mine={},wait=0,note='',seen=false;
+  try{me=JSON.parse(localStorage.getItem(SK))||me;}catch(e){}
+  if(!me.p)me.p=rid(20);
+  function keep(){try{localStorage.setItem(SK,JSON.stringify(me));}catch(e){}}
+  function u(p){return db+'/rooms/'+code+'/'+p+'.json';}
+  function grp(id){return P.gs.filter(function(g){return g.id===id;})[0];}
+  function join(g){me.g=g;keep();draft=null;sent='';note='';
+    fetch(u('in/dev/'+me.p),{method:'PUT',body:JSON.stringify({g:g})}).then(function(r){if(!r.ok)throw 0;}).catch(function(){me.g='';note='เข้าไม่สำเร็จ ลองแตะอีกครั้ง';draw();});draw();}
+  function send(o,ok){o.p=me.p;return fetch(u('in/act'),{method:'POST',body:JSON.stringify(o)}).then(function(r){if(!r.ok)throw 0;if(ok)ok();}).catch(function(){wait=0;toast('ส่งไม่สำเร็จ ลองอีกครั้ง','err');draw();});}
+  function msg(t,d){return '<div class="stage"><div class="awn"></div><div class="stin"><h2>'+t+'</h2><p>'+d+'</p></div></div>';}
+  function left(ms){return secs(ms-(Date.now()-at));}
+  function view(){
+    if(!code||!db)return msg('ลิงก์ไม่ถูกต้อง','สแกนคิวอาร์จากจอครูอีกครั้ง');
+    if(!P)return seen?msg('ไม่พบห้อง '+code,'ตรวจรหัสกับจอครู แล้วสแกนใหม่'):msg('กำลังเข้าห้อง '+code,'รอสักครู่');
+    if(P.end)return msg('ครูปิดห้องแล้ว','ขอบคุณที่ร่วมเล่น');
+    var g=me.g&&grp(me.g);
+    if(P.lock&&P.ok.indexOf(me.p)<0)return msg('ครูล็อกห้องแล้ว','บอกครูให้ปลดล็อก แล้วหน้านี้จะเปิดเอง');
+    if(!g)return msg('เลือกกลุ่มของเรา','ห้อง '+code)+'<div class="px">'+(note?'<p class="warn">'+note+'</p>':'')+'<div class="pick">'+P.gs.map(function(x){return btn(esc(x.n)+(x.s?'<small class="w">'+esc(x.s)+'</small>':''),'join',{id:x.id,s:gs2(x)});}).join('')+'</div></div>';
+    var h='<div class="me" style="'+gs2(g)+'"><span>'+esc(g.n)+'</span><b>฿'+g.m+'</b></div>'+(on?'':'<div class="px"><p class="warn">การเชื่อมต่อหลุด กำลังต่อใหม่</p></div>');
+    if(P.ph===1&&P.as)h+=bidView(g);
+    else if(P.ph===2)h+=buildView(g);
+    else if(P.ph===3)h+=voteView();
+    else if(P.ph===4)h+=endView(g);
+    else h+=msg('รอครูเริ่มประมูล',P.ph?'ฟังกติกาจากครู':'เข้าห้องเรียบร้อยแล้ว')+'<div class="px"><p class="mute">ประโยคตั้งต้นของเรา</p><p class="w" style="font-size:1.8rem;font-weight:700">'+esc(g.s||'ครูยังไม่ได้ใส่')+'</p><div>'+btn('เปลี่ยนกลุ่ม','leave',{c:'sm'})+'</div></div>';
+    return h;
+  }
+  function gs2(g){return '--g:'+GCOL[(+g.ci||0)%8];}
+  function hand(g){var h=g.h||[];return '<div class="px"><div><p class="mute small">ประโยคตั้งต้น</p><p class="w" style="font-size:1.4rem;font-weight:700">'+esc(g.s)+'</p></div><div class="chips">'+h.slice().sort(function(a,b){return !!a.free-!!b.free;}).map(chip).join('')+'</div></div>';}
+  function bidView(g){
+    var a=P.a;
+    if(P.ev)return msg(esc(P.ev.t),esc(P.ev.d))+hand(g);
+    if(!a)return msg('ประมูลครบทุกใบแล้ว','เตรียมต่อประโยคกับเพื่อนในกลุ่ม')+hand(g);
+    var lead=a.l===g.id,lg=a.l&&grp(a.l),no='',b='';
+    if(lead)no='เรานำอยู่ รอดูว่ากลุ่มอื่นสู้ไหม';
+    else if(a.pr&&a.pr.indexOf(g.id)<0)no='กลุ่มเรามี'+CATS[a.cat]+'แล้ว รอครูเปิดให้ทุกกลุ่ม';
+    else if(g.m<a.nx)no='เงินไม่พอสู้ราคานี้';
+    if(no)b='<p class="note">'+no+'</p>';
+    else b='<div class="bids">'+[0,1,3].map(function(k){var n=a.nx+k*P.step;return btn((k?'':'เสนอ ')+'฿'+n,'bid',{v:n,c:k?'':'go',off:n>g.m||wait>Date.now()});}).join('')+'</div>';
+    return '<div class="stage"><div class="awn"></div><div class="stin"><div class="lotbar"><span>ใบที่ '+P.q[0]+' จาก '+P.q[1]+'</span>'+(a.cs?'<div class="ct"><b id="sct">'+fmt(a.run?left(l0):secs(l0))+'</b></div>':'')+'</div>'+bigCard(a.cat,a.x)+
+      '<div class="price"><div class="ptag"><b>฿'+a.b+'</b><span>'+(lg?esc(lg.n)+' นำอยู่':'ยังไม่มีผู้เสนอ')+'</span></div></div>'+(a.n?'<p class="note">ครูนับครั้งที่ '+a.n+'</p>':'')+(a.h?'<p class="note">ลดครึ่งราคา ผู้ชนะจ่ายครึ่งเดียว</p>':'')+b+'</div></div>'+hand(g);
+  }
+  function buildView(g){
+    if(draft===null)draft=g.made||g.s||'';
+    var done=g.made&&g.made===draft.trim();
+    return '<div class="px"><div class="line"><h2>ต่อประโยคให้เป็นประโยคซ้อน</h2><b id="stt" style="font-size:1.4rem">'+fmt(P.tr?left(t0):secs(t0))+'</b></div><p>ใช้คำเชื่อมและกริยาวลีที่ประมูลได้อย่างน้อยอย่างละ 1 ใบ แตะการ์ดเพื่อเติมคำ แล้วแก้ประโยคเองได้</p>'+
+      '<p class="mute">ประโยคตั้งต้น: <span class="w">'+esc(g.s)+'</span></p>'+
+      '<div class="chips">'+(g.h||[]).map(function(c,i){return '<button type="button" class="chip c-'+c.cat+(c.free?' free':'')+'" style="min-height:2.75rem;cursor:pointer" data-act="word" data-v="'+i+'">'+esc(c.text)+(c.spare?' ★':'')+'</button>';}).join('')+'</div>'+
+      '<label><span>ประโยคของกลุ่มเรา</span><textarea id="mk" rows="4" maxlength="300" style="font-size:1.3rem">'+esc(draft)+'</textarea></label>'+
+      btn(done?'ส่งแล้ว แก้ไขและส่งใหม่ได้':(sent&&sent===draft.trim()?'กำลังส่ง':'ส่งประโยค'),'made',{c:'go big',off:done})+'</div>';
+  }
+  function voteView(){
+    var f=P.f&&grp(P.f.g);if(!f)return msg('รอครูเลือกประโยค','');
+    var my=mine[f.id];
+    return '<div class="px"><p class="mute">ประโยคของ '+esc(f.n)+'</p><p class="w" style="font-size:1.7rem;font-weight:700;line-height:1.5">'+esc(f.made||f.s)+'</p><h3>ส่วนที่ต่อเพิ่มทำหน้าที่อะไรในประโยค</h3><div class="vote">'+ZONES.map(function(z){return '<button type="button" class="btn c-'+z.c+(my===z.k?' on':'')+'" data-act="vote" data-v="'+z.k+'" aria-pressed="'+(my===z.k)+'"><span>'+z.t+(P.f.open?' ('+((P.f.t||{})[z.k]||0)+' เสียง)':'')+'</span><small>'+(z.q||z.d)+'</small></button>';}).join('')+'</div><p>'+(my?'โหวตแล้ว เปลี่ยนได้จนกว่าครูจะไปประโยคถัดไป เตรียมเหตุผลไว้ตอบครู':'คุยกับเพื่อนในกลุ่มก่อน แล้วแตะเลือก 1 ข้อ')+'</p></div>';
+  }
+  function endView(g){
+    var rk=P.rk||[],mineR=rk.filter(function(x){return x&&x.g===g.id;})[0];
+    return msg(mineR?'กลุ่มเราได้อันดับ '+mineR.r:'รอครูประกาศผล',mineR?'ได้ '+mineR.t+' คะแนน':'ดูอันดับบนจอครู')+'<div class="px"><div class="rank">'+rk.map(function(x){if(!x)return '';var y=grp(x.g);return y?'<div class="rk" style="'+gs2(y)+'"><b>'+(+x.r)+'</b><span class="nm">'+esc(y.n)+'</span><b>'+(+x.t)+'</b></div>':'';}).join('')+'</div></div>';
+  }
+  function draw(){keepFocus(function(){$('#main').innerHTML=view();});}
+  document.body.classList.add('ph');$('#mw').className='';
+  document.body.addEventListener('input',function(e){if(e.target.id==='mk'){draft=e.target.value;var b=$('[data-act="made"]'),g=grp(me.g);if(b&&g){var d=g.made&&g.made===draft.trim();b.disabled=!!d;b.textContent=d?'ส่งแล้ว แก้ไขและส่งใหม่ได้':'ส่งประโยค';}}});
+  document.body.addEventListener('click',function(e){
+    var el=e.target.closest('[data-act]');if(!el||el.disabled)return;var v=el.dataset.v,g=P&&grp(me.g);
+    switch(el.dataset.act){
+      case 'join':join(el.dataset.id);break;
+      case 'leave':me.g='';keep();draw();break;
+      case 'bid':if(P.a){wait=Date.now()+2500;draw();send({t:'bid',c:P.a.c,n:+v});setTimeout(function(){if(wait&&wait<=Date.now()){wait=0;draw();}},2600);}break;
+      case 'word':{var c=g.h[+v],m=$('#mk'),i=m.selectionStart,j=m.selectionEnd;if(document.activeElement!==m&&i===0&&j===0)i=j=draft.length;draft=draft.slice(0,i)+c.text+draft.slice(j);draw();m=$('#mk');try{m.setSelectionRange(i+c.text.length,i+c.text.length);}catch(x){}break;}
+      case 'made':{var x=draft.trim();if(!x)break;sent=x;send({t:'made',x:x});draw();break;}
+      case 'vote':{var f=P.f.g,old=mine[f];mine[f]=v;draw();send({t:'vote',g:f,z:v}).then(function(){},function(){mine[f]=old;});break;}
+    }
+  });
+  draw();
+  if(!code||!db)return;
+  listen(u('host/pub'),function(t){
+    seen=true;var was=P&&P.a&&P.a.c+':'+P.a.b,ph=P&&P.ph;
+    try{P=t&&t.j?JSON.parse(t.j):null;}catch(e){P=null;}
+    if(P&&!P.end){
+      l0=+t.l||0;t0=+t.tl||0;at=Date.now();
+      if(P.a&&was!==P.a.c+':'+P.a.b)wait=0;
+      if(ph!==P.ph){if(P.ph<2){draft=null;sent='';mine={};}window.scrollTo(0,0);}
+      if(P.kick.indexOf(me.p)>=0){me={p:rid(20),g:''};keep();note='ครูให้ออกจากกลุ่ม เลือกกลุ่มใหม่ได้';}
+    }
+    draw();
+  },function(ok){if(ok!==on){on=ok;draw();}});
+  setInterval(function(){
+    if(!P||P.end)return;var e=document.getElementById('sct');if(e&&P.a&&P.a.run)e.textContent=fmt(left(l0));
+    e=document.getElementById('stt');if(e&&P.tr)e.textContent=fmt(left(t0));
+  },250);
+}
+})();
+</script>
+</body>
+</html>
