@@ -255,8 +255,8 @@ var CATS={conj:'คำเชื่อม',noun:'คำนาม',verb:'กริ
 var ZONES=[
   {k:'noun',c:'noun',t:'นามานุประโยค',d:'ทำหน้าที่แทนนาม',q:'แทนอนุประโยคนี้ด้วยคำนามได้หรือไม่'},
   {k:'adj',c:'conj',t:'คุณานุประโยค',d:'ทำหน้าที่ขยายนาม',q:'อนุประโยคนี้ขยายคำนามตัวไหน'},
-  {k:'adv',c:'verb',t:'วิเศษณานุประโยค',d:'ทำหน้าที่ขยายกริยาหรือวิเศษณ์',q:'อนุประโยคนี้บอกเวลา เหตุผล หรืออธิบายการกระทำใช่หรือไม่'},
-  {k:'none',c:'prep',t:'ยังไม่ใช่ประโยคซ้อน',d:'เช่น ประโยคความเดียวที่แค่ยาวขึ้น หรือประโยคความรวม',q:''}
+  {k:'adv',c:'verb',t:'วิเศษณานุประโยค',d:'ทำหน้าที่ขยายกริยาวลี',q:'อนุประโยคนี้บอกเวลา เหตุผล หรืออธิบายการกระทำใช่หรือไม่'},
+  {k:'none',c:'prep',t:'ยังไม่ใช่ประโยคซ้อน',d:'เป็นประโยคชนิดอื่น เช่น ประโยคสามัญ หรือ ประโยครวม',q:''}
 ];
 var RULES='{\n "rules": {\n  "rooms": {\n   "$r": {\n    "host": {\n     ".write": "newData.child(\'k\').isString() && newData.child(\'k\').val().length >= 16 && (!data.exists() || (newData.child(\'p\').val() === data.child(\'k\').val() && newData.child(\'k\').val() !== data.child(\'k\').val()))",\n     "pub": { ".read": true }\n    },\n    "in": {\n     ".read": true,\n     "dev": { "$p": { ".write": "$p.length < 40", ".validate": "newData.child(\'g\').isString() && newData.child(\'g\').val().length < 12" } },\n     "act": { "$a": { ".write": "root.child(\'rooms\').child($r).child(\'host\').exists() && (!data.exists() || !newData.exists())", ".validate": "newData.child(\'t\').isString() && newData.child(\'p\').isString() && (!newData.child(\'x\').exists() || newData.child(\'x\').val().length <= 300)" } }\n    }\n   }\n  }\n }\n}';
 
