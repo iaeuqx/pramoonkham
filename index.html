@@ -247,7 +247,7 @@ button.tile[disabled]:not(.lead){opacity:.5}
 (function(){
 'use strict';
 /* ใส่ที่อยู่ Firebase ตรงนี้ได้ถ้าอยากให้ลิงก์นักเรียนสั้นลง เช่น 'https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app' (เว้นว่างได้ แล้วกรอกในหน้าเว็บแทน) */
-var DB_URL='';
+var DB_URL='https://test-5a7ad-default-rtdb.asia-southeast1.firebasedatabase.app';
 var KEY='prakan-kham-v5';
 var GCOL=['#ff8a78','#5fd8c6','#b9a6ff','#8ac4ff','#ffe27a','#f7a6e0','#b7e36b','#ffbe6b'];
 var PHASES=['ตั้งค่า','ประมูล','ต่อประโยค','วิเคราะห์','สรุปผล'];
@@ -458,20 +458,23 @@ function vSetup(){
       '<p>เกมรวม <b id="gtot">'+gameMins()+'</b> นาที ไม่นับสรุปผล</p><p id="cmax"></p></section>'+
       '<section class="panel"><h2>เกณฑ์คะแนน</h2><div class="glist">'+S.rubric.map(function(r,i){return '<div class="rrow"><input type="text" aria-label="ชื่อเกณฑ์" data-bind="rubric.'+i+'.name" value="'+esc(r.name)+'"><input type="number" min="1" aria-label="คะแนนเต็ม" data-bind="rubric.'+i+'.max" data-type="num" value="'+esc(r.max)+'">'+btn('ลบ','rubdel',{v:i,c:'sm',off:S.rubric.length<=1})+'</div>';}).join('')+'</div><div>'+btn('เพิ่มเกณฑ์','rubadd',{c:'sm'})+'</div><p class="mute">เงินคงเหลือไม่นับเป็นคะแนน ใช้ตัดสินเมื่อคะแนนเท่ากันเท่านั้น</p></section></div>';
   else body=vNet();
-  return '<section class="quick"><div><h2>เริ่มเร็ว</h2><p>ตั้งเงิน ฿120 เพิ่มครั้งละ ฿10 เวลา 7-3-5 นาที ประโยคตั้งต้น 8 ประโยค และการ์ดทั้งหมดตามแผนในครั้งเดียว</p></div>'+btn('ใช้ค่าจากแผนทั้งหมด','plan',{c:'go big'})+'</section>'+
+  return '<section class="quick"><div><h2>เริ่มเร็ว</h2><p>ตั้งเงิน ฿120 เพิ่มครั้งละ ฿10 เวลา 7-3-5 นาที ประโยคตั้งต้น 8 ประโยค และการ์ดทั้งหมดตามแผนในครั้งเดียว</p></div>'+'<div class="line">'+btn('ใช้ค่าจากแผนทั้งหมด','plan',{c:'go big'})+(dbUse()&&!S.net.on?btn('เปิดห้องออนไลน์','netopen',{c:'big'}):'')+'</div></section>'+
     '<div class="tabs">'+['กลุ่ม','การ์ดคำ','เวลาและคะแนน','เล่นออนไลน์'].map(function(n,i){return '<button type="button" data-act="tab" data-v="'+i+'" class="'+(i===t?'on':'')+'" aria-pressed="'+(i===t)+'">'+n+'</button>';}).join('')+'</div>'+body;
 }
+/* ที่อยู่ที่ใช้จริง: ค่าที่ฝังในไฟล์มาก่อน แล้วจึงค่าที่ครูเคยวาง */
+function dbUse(){return dbClean(DB_URL)||dbClean(S.net.db);}
 function vNet(){
   if(S.net.on&&S.net.ready)return '<section class="panel"><h2>ห้องออนไลน์</h2>'+roomBody()+'</section>';
   return '<section class="panel"><h2>ให้นักเรียนประมูลจากมือถือ</h2><p>ครูฉายจอนี้ตามปกติ นักเรียนสแกนคิวอาร์ เลือกกลุ่ม แล้วเสนอราคา ส่งประโยค และโหวตชนิดอนุประโยคจากมือถือ ไม่ต้องล็อกอิน ถ้าอินเทอร์เน็ตหลุด ครูกดแทนบนจอนี้ได้ทุกอย่าง</p>'+
-    '<label><span>ที่อยู่ฐานข้อมูล Firebase</span><input type="url" id="dbIn" data-bind="net.db" value="'+esc(S.net.db||DB_URL)+'" placeholder="https://ชื่อโปรเจกต์-default-rtdb.asia-southeast1.firebasedatabase.app"></label>'+
+    (dbUse()&&!ui.dbEdit?'<div class="line" style="justify-content:flex-start">'+btn(N.st==='wait'?'กำลังเปิดห้อง':'เปิดห้อง','netopen',{c:'go big',off:N.st==='wait'})+(N.err?'<p class="warn">'+esc(N.err)+'</p>':'')+'</div>'+(dbClean(DB_URL)?'':'<p class="small mute">จำที่อยู่ฐานข้อมูลไว้แล้ว '+btn('เปลี่ยนที่อยู่','dbedit',{c:'sm'})+'</p>')+'</section>':
+    '<label><span>ที่อยู่ฐานข้อมูล Firebase</span><input type="url" id="dbIn" data-bind="net.db" value="'+esc(S.net.db)+'" placeholder="https://ชื่อโปรเจกต์-default-rtdb.asia-southeast1.firebasedatabase.app"></label>'+
     '<div class="line" style="justify-content:flex-start">'+btn(N.st==='wait'?'กำลังเปิดห้อง':'เปิดห้อง','netopen',{c:'go',off:N.st==='wait'})+(N.err?'<p class="warn">'+esc(N.err)+'</p>':'')+'</div>'+
     '<details data-k="how"><summary>ยังไม่มีฐานข้อมูล ทำครั้งเดียวตามนี้</summary><ol>'+
     '<li>เข้า console.firebase.google.com ด้วยบัญชี Google แล้วกดสร้างโปรเจกต์ใหม่ (แพ็กเกจฟรี Spark)</li>'+
     '<li>เปิดเมนู Realtime Database กด Create Database เลือก Singapore แล้วเลือก locked mode</li>'+
     '<li>เปิดแท็บ Rules ลบของเดิม วางกฎด้านล่างนี้ แล้วกด Publish <div style="margin-block:8px">'+btn('คัดลอกกฎ','copyrules',{c:'sm'})+'</div><pre>'+esc(RULES)+'</pre></li>'+
     '<li>กลับไปแท็บ Data คัดลอกที่อยู่ซึ่งขึ้นต้นด้วย https:// มาวางในช่องด้านบน</li>'+
-    '<li>ฝากไฟล์เกมนี้เป็นเว็บสาธารณะ เช่น GitHub Pages แล้วเปิดเกมจากลิงก์นั้น มือถือนักเรียนเปิดไฟล์ในเครื่องครูไม่ได้</li></ol></details></section>';
+    '<li>ฝากไฟล์เกมนี้เป็นเว็บสาธารณะ เช่น GitHub Pages แล้วเปิดเกมจากลิงก์นั้น มือถือนักเรียนเปิดไฟล์ในเครื่องครูไม่ได้</li></ol></details></section>');
 }
 function joinUrl(){return LOC.href.split(/[?#]/)[0]+'?r='+S.net.code+(dbClean(DB_URL)===S.net.db?'':'&d='+encodeURIComponent(S.net.db.replace(/^https:\/\//,'')));}
 function devs(gid){return Object.keys(N.dev).filter(function(p){return allowed(p)&&(!gid||N.dev[p].g===gid);});}
@@ -831,7 +834,7 @@ function netDown(){if(N.st==='on'){N.st='err';N.err='';renderHdr();}}
 function netFail(m){netOff();N.err=m;render();}
 function netOff(){if(N.es)N.es.close();N.es=null;N.st='off';N.busy=false;N.again=false;N.dev={};N.last='';N.tries=0;S.net={on:false,db:S.net.db,code:'',ks:[],lock:false,ok:[],kick:[]};ui.room=false;save();render();}
 function netOpen(){
-  var db=dbClean(S.net.db||DB_URL);
+  var db=dbUse();
   if(!db){N.err='ที่อยู่ไม่ถูกต้อง ต้องลงท้ายด้วย firebasedatabase.app หรือ firebaseio.com';render();return;}
   N.err='';N.st='wait';N.tries=0;S.net={on:true,db:db,code:newCode(),ks:[],lock:false,ok:[],kick:[],ready:false};render();
 }
@@ -936,7 +939,8 @@ function act(d){
     case 'revall':ui.reveal=S.groups.length;render();break;
     case 'revhide':ui.reveal=0;render();break;
     case 'room':ui.room=true;render();break;
-    case 'netopen':netOpen();break;
+    case 'netopen':ui.tab=3;ui.dbEdit=false;netOpen();break;
+    case 'dbedit':ui.dbEdit=true;render();break;
     case 'netclose':ui.ask={t:'ปิดห้องออนไลน์?',d:'มือถือทุกเครื่องจะหลุดจากเกม เกมบนจอครูเล่นต่อได้',ok:'ปิดห้อง',act:'netclose2'};render();break;
     case 'netclose2':ui.ask=null;if(N.st==='on')netPush(true,true);else netOff();break;
     case 'netlock':S.net.ok=S.net.lock?[]:devs();S.net.lock=!S.net.lock;save();render();break;
